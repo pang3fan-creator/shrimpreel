@@ -90,6 +90,10 @@ e2e 跑在本地 dev server 上，支付、视频、审核服务商都是 mock�
 ### 生成扣费与退款
 
 - `generation.spec.ts` › `余额不足返回 402，不产生任务也不产生流水`
+- `generation.spec.ts` › `单人风格收到两张照片返回 400 invalid_upload，不扣积分也不产生任务`
+  - 默认（单人）风格带两个 `uploadIds` 返回 `invalid_upload`，余额不变、没有任务。
+- `generation.spec.ts` › `选双人风格：两个照片槽，少一张不能生成；两张上传后用 mock 生成成功，扣该风格时长的积分；API 只给一张返回 400`
+  - 只在 `site.styles` 里有 `photos: 2` 的风格时运行（模板默认没有，会跳过）：出现 `photo-input-2` 和该风格自己的时长卡片；只放一张时生成按钮禁用，两张后 mock 生成成功，扣的是该风格时长档位的积分；双人风格只给一张 `uploadIds` 返回 `invalid_upload`，余额不变。
 - `generation.spec.ts` › `生成失败自动退回积分，失败任务没有视频`
   - 流水依次为 −full 档积分、+full 档积分；失败任务的 video 接口返回 404。
 - `generation.spec.ts` › `并发轮询只落库一次、成片不被误删；后台记录服务商成本与毛利，未出片的失败任务不记成本`
@@ -97,7 +101,7 @@ e2e 跑在本地 dev server 上，支付、视频、审核服务商都是 mock�
 - `generation.spec.ts` › `风格：不带 styleId 用默认风格，不存在的风格返回 400 invalid_style 且不扣积分`
   - 不存在的 styleId 返回 `invalid_style`，余额不变、没有任务；不带 styleId 时 `templateId` 是默认风格，扣 short 档积分。
 - `generation.spec.ts` › `首页切换 hero 标签与生成器同步，选第二个风格生成，记录里是所选风格；?style= 可预选`
-  - 只在 `site.styles` 多于一个时运行（模板默认一个，会跳过）：hero 标签与生成器选中项同步，方向键切标签，“Made with”每个风格一行；所选风格写入 `templateId`；`?style=` 预选，无效 id 回到默认风格。
+  - 只在 `site.styles` 多于一个时运行（模板默认一个，会跳过）：首页默认选中主推风格（`site.featuredStyleId`，没设就是默认风格）且它的标签排第一，hero 标签与生成器选中项同步，方向键切标签，“Made with”每个风格一行；所选风格写入 `templateId`；`?style=` 预选，无效 id 回到主推风格。
 - `ai-label.spec.ts` › `成片输出审核不通过：不交付成片，任务失败并退回积分；开启 aiMetadata 时验证接口也查不到`
   - 生成请求带 `mockOutcome: 'output_reject'`（仅 mock 视频商、非生产）：视频出片成功但输出审核判拒，任务 `failed`、`error_code = output_moderation_rejected`、`refunded`，流水为 −short 档、+short 档，余额回到购买量；成片接口 404；不依赖 `aiMetadata` 开关，开启时 `/api/verify/:id` 返回 `found:false`，关闭时返回 404。
 - `alerts.spec.ts` › `死信：任务判失败并只退一次积分；健康检查告警，同一时间桶重复执行不重发`
@@ -261,9 +265,12 @@ e2e 跑在本地 dev server 上，支付、视频、审核服务商都是 mock�
 - `seo.spec.ts` › `语言链接：SSR 中可抓取，点击后保留路径、查询参数和 hash`
 - `seo.spec.ts` › `页脚“问问 AI”：SSR 中带 nofollow 链接，中文站用中文提问并附 llms.txt，llms.txt 可访问`
 - `seo.spec.ts` › `文章封面：卡片和文章顶部显示，og:image 与 Article.image 用封面，SPA 切换后不残留；没填的用默认图`
-  - 每个 `cover` 文件都能访问（路径写错即失败）；SSR 只有一个 `og:image` 且宽高声明在它后面；列表 → 文章 → 列表走 SPA 导航后 `og:image` 先换成封面、再恢复默认图。
+  - 每个 `cover` 文件都能访问（路径写错即失败）；SSR 只有一个 `og:image` 且宽高声明在它后面；列表 → 文章 → 列表走 SPA 导航后 `og:image` 先换成封面、再恢复默认图。优先选普通文章；只有落地页带封面时，断言落地页不显示封面图、用浏览器后退回列表。
 - `seo.spec.ts` › `文章可选能力：绑定风格显示样片并预选风格、带 FAQ 输出 FAQPage、段落表格；没填的文章不变`
   - 带 `style` 的文章（中英各一）在导语后显示该风格的原片 + AI 样片（视频数一致），文末 CTA 为 `/?style=<id>#create`；带 `faq` 的文章显示折叠问答（可展开）且只输出一个 FAQPage，问题数与 content 一致；段落的 `table` 渲染出的表头、行数与 content 一致，首列是 `th[scope=row]`；没有 style、faq 的文章没有样片区块和 FAQPage，CTA 仍是 `/#create`。
+  - 只挑非落地页（没开 `landing`）的绑定风格文章；模板示例的绑定风格文章是落地页，所以模板里只跑对照部分，绑定部分在有普通绑定文章的站点上跑。
+- `seo.spec.ts` › `风格落地页：顶部嵌入预选该风格的生成器和样片，CTA 留在本页，站内切到另一落地页时预选跟着换，访客登录回跳本页，生成记录是该风格`
+  - 优先选主推以外的单人风格落地页。SSR HTML 里有 `#create` 和该风格原片；中英各一：唯一 H1、生成器在 `#create` 且（多风格时）预选本页风格、样片视频数一致、没有 `article-style-demo`、面包屑和 BreadcrumbList 都只有两级、三步流程（文章写了 `steps` 就是文章的三步）与文末 CTA 是 `#create`、FAQPage 恰好一个、访客登录链接的 `redirect` 是本页路径；多风格时“其他风格”每项链到该风格的落地页或 `/?style=<id>#create`，点到另一落地页后预选和样片换成新风格；首页 Made with 的风格名链到落地页（单风格站也是）；登录买 starter 后在落地页生成成功，记录的 `templateId` 是本页风格。
 
 ## P1 运营与数据管理
 
@@ -313,6 +320,7 @@ e2e 跑在本地 dev server 上，支付、视频、审核服务商都是 mock�
 - `production.spec.ts` › `跨站 POST 被 CSRF 拦下；未签名的支付与生成回调被拒`
 - `production.spec.ts` › `健康检查与未登录会话：开发登录关闭，支付商不是 mock`
 - `production.spec.ts` › `安全响应头：页面带 CSP，https 下有 HSTS，接口不带 CSP`
+- `production.spec.ts` › `演示视频支持 Safari Range 206 与 HEAD 探测`
 - 另有 sitemap 全部页面可打开、首页水合、未登录拒绝、robots 与环境一致等用例。
 
 ## 支付商 sandbox（tests/sandbox）

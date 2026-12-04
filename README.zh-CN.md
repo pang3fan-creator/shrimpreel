@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/895aab94-d0c9-474e-8d90-61a6c551e536
 
 <a href="https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel"><img src="docs/media/showcase-christmas-dance-ai.jpg" width="600" alt="Christmas Dance AI：一张照片生成精灵舞或圣诞派对舞视频"></a>
 
-[Christmas Dance AI](https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel)：上传一张照片，变身小精灵在圣诞老人的工坊里跳舞，或穿自己的衣服跳圣诞派对舞。两种风格、Google 登录、积分包和订阅，都来自本模板。
+[Christmas Dance AI](https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel)：上传两张照片跳 [Deck the Halls 情侣或厨房双人舞](https://christmasdanceai.com/zh/christmas-couple-dance-ai)，或上传一张照片变身小精灵在圣诞老人工坊里跳舞、穿自己的衣服跳圣诞派对舞。四种带配乐混流的风格（两款 720p 单人舞、两款 480p 双人舞）、20 篇中英双语指南（含[同名站点区分说明](https://christmasdanceai.com/zh/christmas-dance-ai-vs-ai-christmas-dance)）、Google 登录、$4.99 起的积分包和订阅，都来自本模板。
 
 > 状态：本地全流程可用（单元测试 + Playwright e2e），上面的站点已在生产环境运行。模板本身不部署。哪些已用真实服务验证、哪些还没有，见 [ROADMAP.md](ROADMAP.md)。
 
@@ -85,15 +85,15 @@ npm run dev -- --host 127.0.0.1      # http://127.0.0.1:3000
 
    积分包价格（`packages`）、订阅开关和套餐（`subscriptionsEnabled`、`plans`，开关设为 `false` 只卖积分包）、`durations`、`video.falModel` 按需在 `src/config/site.ts` 手改。套餐可加 `anchorPriceCents` 显示划线原价和折扣，只能填这个套餐真实卖过的价格（欧盟按降价前 30 天内最低价算），新站一般不填。价格页每个包显示“可做 N 条 X 秒或 M 条 Y 秒视频”（买得起的最长和最短时长），包数是 2 或 4 时网格按包数排列。可以加一个正好够最短时长的单条包（如 6 积分 $4.99）给只想做一条的人；余额不足时生成器的主按钮直接下单够用的最便宜的包，不用先跳价格页。
 3. **改文案**：`src/content/en.ts`、`src/content/zh.ts`。文案通过 `{keyword}` 等变量套用。每个词至少要重写 hero、whatIs、ideas、FAQ 和两篇文章，首页正文要自然覆盖长尾词。首页的痛点（`problem`）和对比（`withWithout`）区块按新趋势改，写不出真实内容就设为 `null`，不渲染。规格表（`specs`）一行一个事实（上传要求、时长、格式、价格等），AI 回答常照搬这类规格，值要和 `site` 配置一致。整站只换关键词会被 Google 判为 [scaled content abuse](https://developers.google.com/search/docs/essentials/spam-policies#scaled-content)。
-   - **文章**：在 `site.ts` 的 `articles` 加一项（`key`、`slug`、发布和更新日期，可选 `related`），再在每种语言的 `articles` 里补同名 key，缺了 typecheck 会报错。可选的 `cover` 是 `public/` 下 1200×630 的封面，显示在 `/guides` 卡片和文章顶部，并用作该文章的 `og:image` 和 Article 结构化数据的 `image`；不填就没有卡片图，分享图用 `public/og.png`。封面用 `node scripts/article-cover.mjs public/guides/<slug>.jpg --tag Guide --title "短标题" public/demo/original.mp4@1 public/demo/ai1.mp4@2` 从站点自己的视频截帧（也可以用图片）生成，带标题、分类标签和品牌名；`--layout` 可选 `row`、`before-after`（照片 → 成片）、`vs`、`hero`、`grid`、`full`（一张横图铺满）。选项见脚本开头；用 Playwright 的 Chromium 渲染，截视频帧需要 ffmpeg。文章页地址是 `/<slug>`，自动进入 `/guides` 列表、sitemap 和其它文章的“相关文章”。可选的 `style`（填 `styles[].id`）会在导语后显示该风格的原片和 AI 样片，文末按钮跳到 `/?style=<id>#create` 并预选风格，id 不存在就忽略。可选的 `faq`（各语言 content 里该文章的 `[{ q, a }]`）会在正文后渲染折叠问答并输出 FAQPage 结构化数据。段落还可以带可选的 `table`（`{ head, rows }`），渲染在该段文字之后，第一列作行标题，适合对比表和规格表。`trend`、`howTo` 两篇被首页直接链接，不要删。建议每站至少一篇 1,200 词以上的支柱页，加 4–6 篇长尾页（教程、灵感、排错、对比）。
+   - **文章**：在 `site.ts` 的 `articles` 加一项（`key`、`slug`、发布和更新日期，可选 `related`），再在每种语言的 `articles` 里补同名 key，缺了 typecheck 会报错。可选的 `cover` 是 `public/` 下 1200×630 的封面，显示在 `/guides` 卡片和文章顶部，并用作该文章的 `og:image` 和 Article 结构化数据的 `image`；不填就没有卡片图，分享图用 `public/og.png`。封面用 `node scripts/article-cover.mjs public/guides/<slug>.jpg --tag Guide --title "短标题" public/demo/original.mp4@1 public/demo/ai1.mp4@2` 从站点自己的视频截帧（也可以用图片）生成，带标题、分类标签和品牌名；`--layout` 可选 `row`、`before-after`（照片 → 成片）、`vs`、`hero`、`grid`、`full`（一张横图铺满）。选项见脚本开头；用 Playwright 的 Chromium 渲染，截视频帧需要 ffmpeg。文章页地址是 `/<slug>`，自动进入 `/guides` 列表、sitemap 和其它文章的“相关文章”。可选的 `style`（填 `styles[].id`）会在导语后显示该风格的原片和 AI 样片，文末按钮跳到 `/?style=<id>#create` 并预选风格，id 不存在就忽略。再加上 `landing: true`，文章就成了该风格的落地页：顶部是预选该风格的生成器和样片，下面依次是正文、三步流程、FAQ 和其他风格入口（有落地页的链到落地页）；三步流程和文末按钮都留在本页（`#create`），面包屑只有首页 → 本页，访客登录后回到本页，首页“Made with”里的风格名也链到这里（单风格站也显示）。三步流程默认用首页的，文章 content 里写了 `steps`（`[{ title, body }]`）就用文章的；首页的三步按单人照和全站 `durations` 写，所以双人风格、或者有自己 `durations` 的风格，落地页每种语言都要写 `steps`（单测会查）。三步写的是本页风格；访客在生成器里换了风格，以上传槽和时长卡片显示的要求为准。落地页不显示 `cover` 封面图，封面仍用作分享图、`Article.image` 和指南列表卡片的配图。可选的 `faq`（各语言 content 里该文章的 `[{ q, a }]`）会在正文后渲染折叠问答并输出 FAQPage 结构化数据。段落还可以带可选的 `table`（`{ head, rows }`），渲染在该段文字之后，第一列作行标题，适合对比表和规格表。`trend`、`howTo` 两篇被首页直接链接，不要删。建议每站至少一篇 1,200 词以上的支柱页，加 4–6 篇长尾页（教程、灵感、排错、对比）。
    - 文案按语言拆包，浏览器只下载当前语言（含法律页全文）。组件里照常用 `getContent(locale)`；只有在根路由之外、渲染之前要用文案时，才需要先 `await loadContent(locale)`。
    - 加一种语言：在 `site.ts` 的 `LOCALES` 和 `LOCALE_META` 里登记，新建 `src/content/<locale>.ts`（类型与 `en.ts` 一致），再在 `src/lib/i18n.ts` 的 `loaders` 里加一行动态 import。
 4. **换素材**：
-   - `seed/templates/<风格 id>-<秒数>s.mp4`：生成用的源视频，每种风格的每个时长档位一段（`site.styles[].sources`），部署后上传到 R2 的 `templates/`。
+   - `seed/templates/<风格 id>-<秒数>s.mp4`：生成用的源视频，每种风格的每个时长档位一段（`site.styles[].sources`），部署后上传到 R2 的 `templates/`。换装风格（同一段舞换一套服装和场景）可以直接用另一个风格的源视频文件，只换 `scene.frame` 首帧；共用源视频的风格都要有自己的、互不相同的首帧（单测会查），否则出的片子一样。
    - `seed/templates/<风格 id>-<秒数>s.m4a`（可选）：背景音乐，每种风格的每个时长档位一段 AAC（`site.styles[].music`，键 = `durations[].id`，默认 `null`）。配了之后，成片存进 R2 后服务端用纯 JS（`mediabunny`，视频流逐包拷贝、不重编码）把成片原有音轨换成这段音乐，发生在审核和 XMP 标记之前。每段时长应等于档位且结尾自带淡出，超出视频时长的音频会被丢掉。和源视频一样上传，`--content-type audio/mp4`。任何一步失败（R2 里缺文件、成片超过 48 MB、MP4 读不了）都保持服务商出的原样，任务照常成功。音乐必须拥有商用授权（例如自己生成、条款允许商用的 AI 音乐），不能用别人的歌。站点文案若写着视频无声，要同步改。
    - `public/demo/*`：首页展示视频和海报。必须是自有或已获授权的素材，在 `site.styles[].examples.*.credit` 写明来源。
    - `public/og.png`、`public/favicon.svg`。
-   - **多种舞蹈风格**（可选）：在 `site.styles` 里加项。每项有 `id`（写入 `generations.template_id`，发布后不要改）、`sources`（每个 `durations[].id` 一个文件）、`prompt`（`null` = 用 `video.yir.prompt` / `video.nanoapi.prompt`）、`scene`（yir 两步走的 `{ frame, prompt }`，`null` = 单步）和 `examples`（`original`、`aiVersions`、`madeWith`）。第一项是默认风格。同时在 `en.ts`、`zh.ts` 补 `styles['<id>'] = { name, tagline }`。只有一种风格时界面没有风格选择；多于一种时生成器出现选择（`/?style=<id>` 预选），首页 hero 出现风格标签，“Made with”每种风格一行。
+   - **多种舞蹈风格**（可选）：在 `site.styles` 里加项。每项有 `id`（写入 `generations.template_id`，发布后不要改）、`sources`（每个 `durations[].id` 一个文件）、`prompt`（`null` = 用 `video.yir.prompt` / `video.nanoapi.prompt`）、`scene`（yir 两步走的 `{ frame, prompt }`，`null` = 单步）和 `examples`（`original`、`aiVersions`、`madeWith`）。每项还可选：`photos: 2`（双人风格：第 1 张照片是源视频左边的人，第 2 张是右边的人，生成器显示两个上传区）、`provider`（`'fal' | 'yir' | 'nanoapi'`，这个风格固定走某个服务商，覆盖 `VIDEO_PROVIDER`，对应密钥也要配）和 `durations`（`[{ id, seconds, credits, isFull? }]`，这个风格自己的时长档位，替换 `site.durations`；id 全站不能重复，`sources`、`music` 的键用它们）。`photos: 2` 需要支持多图的服务商，目前只有 `nanoapi`，fal、yir 收到两张会让任务失败。第一项是默认风格（请求不带 `styleId` 时用它）。想主推另一个风格（比如新出的趋势风格）时把它的 id 写进 `site.featuredStyleId`：首页 hero 标签和生成器默认选中它，并排在最前面。同时在 `en.ts`、`zh.ts` 补 `styles['<id>'] = { name, tagline }`。只有一种风格时界面没有风格选择；多于一种时生成器出现选择（`/?style=<id>` 预选），首页 hero 出现风格标签，“Made with”每种风格一行。
    - `node scripts/generate-placeholder-media.mjs`（需要 ffmpeg）按 `site.styles[].sources` 的文件名和品牌名重新生成原创占位素材。之后删掉 `seed/templates/` 里旧风格的文件。
 5. **改 `wrangler.jsonc` 的 `vars`**：`SITE_URL`、`APP_ENV=production`、`PAYMENT_PROVIDER`、`VIDEO_PROVIDER`、`MODERATION_PROVIDER`、`TURNSTILE_SITE_KEY`、`ADMIN_EMAILS`、`EMAIL_FROM`、`*_PRODUCTS`、`GOOGLE_CLIENT_ID`；创建资源后把 D1/KV id 写回（见下文）。
 6. **在支付商后台建商品**：每个积分包一个一次性商品、每个订阅套餐一个订阅商品，product id 写进 `WAFFO_PRODUCTS`、`DODO_PRODUCTS` 或 `STRIPE_PRODUCTS`（Stripe 填 Price ID `price_...`），例如 `{"starter":"prod_xxx","party":"prod_yyy","squad":"prod_zzz","monthly":"prod_aaa","yearly":"prod_bbb"}`。Waffo 卖订阅还要配 `WAFFO_STORE_ID`，客户门户要用；关掉订阅开关时 setup 脚本不建套餐商品。Waffo 可用 `node scripts/waffo-setup.mjs --store STO_xxx --apply` 批量创建，Dodo 可用 `node scripts/dodo-setup.mjs --apply --write-dev-vars`（加 `--webhook <url>` 同时建 webhook 并把签名密钥写进 `.dev.vars`；几个站共用一个 Dodo business 时加 `--brand <brand_id>`，商品建在这个站的品牌下，结账页显示这个站的名字和 Logo），Stripe 可用 `node scripts/stripe-setup.mjs --apply --write-dev-vars`（`--webhook` 用法相同）。页面价格只用于展示，实际收费以支付商后台为准，两边要一致。
@@ -155,7 +155,7 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
 - 同时配好 R2 生命周期规则，见下文“合规与内容安全”。
 - 发信域名要在 Email Service 完成 Onboard，见下文“交易邮件”。
 - 部署前体检：`npm run doctor`，`npm run deploy` 会先跑它，有错误就停下。
-  - 检查 `APP_ENV`、`SITE_URL` 与 `site.domain` 是否一致、是否误用 mock、所选支付/视频/审核服务商需要的密钥、`*_PRODUCTS` 是否覆盖全部积分包、绑定和资源 id 是否还是占位值、Cron 与死信队列、站点文件里没填完的 `TODO(site)`，以及远端 D1 是否还有未应用的 migration。
+  - 检查 `APP_ENV`、`SITE_URL` 与 `site.domain` 是否一致、是否误用 mock、所选支付/视频/审核服务商需要的密钥、`*_PRODUCTS` 是否覆盖全部积分包、绑定和资源 id 是否还是占位值、Cron 与死信队列、站点文件里没填完的 `TODO(site)`、工作区未提交改动（`production` 下直接报错，本地调试可加 `--allow-dirty` 跳过），以及远端 D1 是否还有未应用的 migration。
   - 密钥只用 `wrangler secret list` 核对名字，不读取值。需要已登录 wrangler；首次部署时 Worker 还不存在，先写密钥（`wrangler secret put` 或 `sync-secrets --apply --overwrite`，都会创建 Worker）。`--offline` 跳过所有远端查询，`-c wrangler.staging.jsonc` 检查预发配置。
   - 后台概览的“上线配置检查”卡片按运行时 env 跑同一套规则（规则在 `src/server/config-health.ts`），还会检查 `SESSION_SECRET` 强度；只显示问题，不显示任何值。
 - 部署：`npm run deploy`。在 Cloudflare 控制台给 Worker 绑定自定义域名，`SITE_URL` 和 `site.domain` 要与之一致（canonical、sitemap 和 CSRF 同源校验都依赖它）。
@@ -233,7 +233,7 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
 
 ## 关键设计
 
-- **主题**：`site.theme` 选整站外观，写在 `<html data-skin>` 上，访客仍可切换亮色 / 暗色。`classic`（默认）：暖白纸张、品红强调、衬线标题、胶囊按钮；`acid`：锌黑 / 奶白、黄绿强调、无衬线粗标题、小圆角按钮。颜色、字体、圆角都是 `src/styles.css` 里的 CSS 变量，新增主题时在 `src/lib/theme.ts` 登记并写亮色、暗色两组变量（`tests/unit/theme.test.ts` 核对）。
+- **主题**：`site.theme` 选整站外观，写在 `<html data-skin>` 上，访客仍可切换亮色 / 暗色。`classic`（默认）：暖白纸张、品红强调、衬线标题、胶囊按钮；`acid`：锌黑 / 奶白、黄绿强调、无衬线粗标题、小圆角按钮；`holiday`：圣诞，亮色霜白、暗色“平安夜”深松绿，蔓越莓红强调加暖金点缀，标题用 Young Serif（SIL OFL 1.1，字体和许可证自托管在 `src/assets/fonts/` 并预加载），页头页脚有格纹丝带，首屏有小雪（系统开了“减少动态效果”时不动）。颜色、字体、圆角都是 `src/styles.css` 里的 CSS 变量，新增主题时在 `src/lib/theme.ts` 登记并写亮色、暗色两组变量（`tests/unit/theme.test.ts` 核对）。
   - 统计同意卡片（填了 `ga4Id` 或 `clarityId` 时启用，只对欧洲经济区、英国、瑞士和无法判断国家的访客自动弹出）在右下角，不挡正文；“接受”和“拒绝”同样大小，× 只收起本次，不记录选择。
   - `/llms.txt` 由 `site` 和英文文案生成：关键事实（输入、风格、时长与价格、积分包和套餐、风格有配乐时写配乐、无可见水印、失败退款、保存期限、登录方式）、页面、指南和条款。配置推不出来的事实，例如收宠物照片、和名字相近的站不是一家，写在 `site.seo.llmsFacts`。
   - 页脚“问问 AI”：链接 `/llms.txt`，并列出 ChatGPT、Claude、Perplexity、Gemini（Google AI Mode）、Grok 按钮，带一段预填提问（`footer.askAiPrompt`，含首页和 `llms.txt` 地址）在新标签打开，链接 `nofollow`。
@@ -264,7 +264,7 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
   - 账单页有订阅卡片：下次续费日、到期取消与撤销、扣款失败提示、支付商客户门户。Waffo 只能在客户门户里撤销取消，门户需要 `WAFFO_STORE_ID`。
   - 退款只回收这张订单发过的订阅积分，之后不再补发年付积分；退款不会取消订阅。不支持换套餐、试用期和暂停。规则和 Dodo、Waffo 的差异见 [docs/payments.md](docs/payments.md) 的“订阅”。
   - test 模式实测（webhook 模式）：Waffo 月付首付、订阅激活、当月积分、客户门户、取消续费全部通过；Dodo 首付、激活、积分和门户地址通过，取消续费和撤销要等 API 密钥补上 Subscriptions 写入后再验证。续费和扣款失败 test 模式触发不了，由单元测试和 mock e2e 覆盖。Waffo 付款事件不带周期且周期只到日期，状态事件到达后会校正周期，当期积分的到期时间跟着对齐。
-- **争议与拒付**：Stripe 的 `charge.dispute.*` 和 Dodo 的 `dispute.*` 事件和付款一样经 `processPaymentEvent` 落库。争议开启时回收这张订单剩余的积分（幂等键 `dispute:<争议号>`）并邮件通知管理员；胜诉或争议撤销时补回；败诉时订单记为已退款，不二次回收。Stripe 欺诈预警（early fraud warning）默认只通知管理员，由管理员在后台核对后退款；把 `site.fraudWarningAutoRefund` 设为 `true` 才会经支付商自动退掉订单剩余金额。后台订单显示争议状态。Waffo 没有争议 webhook，要手动记账。细节见 [docs/payments.md](docs/payments.md) 的“争议与拒付”。
+- **争议与拒付**：Stripe 的 `charge.dispute.*` 和 Dodo 的 `dispute.*` 事件和付款一样经 `processPaymentEvent` 落库。争议开启时回收这张订单剩余的积分（幂等键 `dispute:<争议号>`）并邮件通知管理员；胜诉或争议撤销时补回；败诉时订单记为已退款，不二次回收。Stripe 欺诈预警（early fraud warning）由 `site.fraudWarningAutoRefund` 控制，**默认开启**：收到可处理预警时同步停掉账户上活跃订阅的期末续费（并尽力向支付商取消），经 Stripe 全额退掉剩余金额后立即在本地回收剩余积分；设为 `false` 时只通知管理员由人工审核后退款。后台订单显示争议状态。Waffo 没有争议 webhook，要手动记账。细节见 [docs/payments.md](docs/payments.md) 的“争议与拒付”。
 - **支付事件**：`payment_events (provider, event_id)` 唯一。重放、并发重试、退款后迟到的 paid 都只生效一次。退款按 `MIN(余额, 包内积分)` 回收，流水记录实际扣除量。
   - paid 事件入账前和订单核对：商品要一致（Dodo 商品 ID、Stripe Price ID、Waffo `productMetadata.packageId`），同币种时含税实收不得低于标价；币种不同（Dodo Adaptive Currency）或用了折扣码时不核对金额。不一致的不入账，记为 `mismatch`；找不到订单的 paid 事件记为 `orphan`（`metadata.site` 标明是共用商户号的其他站点的事件直接忽略）。两者都返回 200，并触发“付款待核对”告警：核实后在后台补单，或到支付商后台退款（退款回调到达后订单结案为已退款，不动积分）。
   - 退款事件先于付款事件到达（付款回调还在重试）时记为失败并返回 5xx，等付款入账后由支付商重试。
@@ -291,12 +291,12 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
   - 利益披露：本 README 里的 yir 链接是作者的推荐链接。按 yir 条款，被推荐账号注册后 6 个月内的消费，作者能拿到 yir 毛利的一部分。不想走推荐链接可以直接访问 [yir.ai](https://yir.ai)。fal 的链接不带推荐。
   - [NanoAPI](https://nanoapi.ai)（`VIDEO_PROVIDER=nanoapi`，secret `NANOAPI_API_KEY`，配置在 `site.video.nanoapi`，代码在 `src/server/video/nanoapi.ts`）用 `genjutsu-1.0` 模型处理照片 + 模板源视频。`mode: 'motion_control'` 让照片里的人做源视频的动作；`'replace_object'` 把源视频里的对象换成照片里的，`prompt` 要写清换哪个。计费秒数是源视频时长（motion_control 四舍五入且至少 4 秒，replace_object 向上取整）乘以对应分辨率的单价（480p $0.117/s、720p $0.273/s、1080p $0.78/s，见[价格](https://nanoapi.ai/docs/genjutsu)）。2026-10-25 用真实 key 实测，480p，源视频 6 秒，每段出片要 4～7 分钟。`motion_control` 保留源视频的场景、动作和照片里的人脸，但衣服也是照片里的；`replace_object` 保留源视频的服装和场景，但人脸会往原舞者的样子靠。要让用户换上戏服，先用图片模型给照片换装，再跑 `motion_control`，模板的 NanoAPI 接入没有做这一步。`replace_object` 把 6.04 秒的视频按 7 秒计费，所以源视频要剪成整秒。
   - NanoAPI 会自己下载照片和源视频：用浏览器 User-Agent，读视频时发 Range 请求。源视频读不了时任务以 `internal_error` 失败（全额退款），不会报 `invalid_media`。实测里，不支持 Range 的服务器和不带扩展名的签名地址都出现过这种情况。模板的 `/media/*` 路由支持 Range，地址以 `.mp4` 结尾。不要在 `/media/*` 前面加人机验证，包括 Bot Fight Mode、Under Attack 模式和 WAF 质询。本地测试不要用 Pinggy 免费隧道，它会给浏览器返回一个提示页。
-  - NanoAPI 创建任务没有幂等键，队列重投或 Worker 中断后重新提交会重复扣费。所以创建前先列出最近 3 小时的任务，照片地址和源视频地址都对得上就直接沿用那个任务（照片签名地址按任务创建时间生成，同一任务每次相同，不同任务一定不同）。列表请求失败时提交也失败（可重试的错误会重投），不会在查不了的情况下盲目创建。
+  - NanoAPI 创建任务没有幂等键，为了在队列重投或 Worker 中断重试时不重复扣费，仅在重试提交（`attempts > 0`）时先列出最近 3 小时的任务，照片地址和源视频地址都对得上就直接沿用那个任务（照片签名地址按任务创建时间生成，同一任务每次相同，不同任务一定不同）；首次提交直接创建。重试时列表请求失败则提交一并失败（可重试错误会重投），不在查不了的情况下盲目创建。
   - 没配密钥、密钥失效、余额用完或账户被停用时，任务失败并退积分，同时立即触发“视频服务商账户”告警。NanoAPI 的 Key 没有月度额度，余额要自己在 NanoAPI 控制台盯着。结果每 30 秒轮询一次（文档要求间隔不少于 15 秒）。
 - **安全**：非 GET 的 `/api/*`（webhook、CSP 报告和前端错误上报除外）要求 `Origin` 与站点同源；上传按文件头校验真实类型；上传和生成按用户限流；封禁用户会立即使会话失效；管理操作写入 `admin_audit`。
   - 登录后的 `redirect`（登录页和 Google 回调）只接受站内路径：`src/lib/redirect.ts` 拒绝反斜杠、控制字符，以及规范化后以 `//` 开头的地址，所以 `/sign-in?redirect=/\evil.com` 这类链接会落到个人中心。
   - 5xx 错误只对管理员返回 `message`；其他人只拿到错误码，详情以 `[api] <method> <path> <code>: <message>` 写入 Workers Logs。
-  - Google 登录：授权码流程带 PKCE（S256）和 nonce；One Tap 初始化前先从 `/api/auth/google/nonce` 取 nonce（同时写进 cookie），提交时两者必须一致。
+  - Google 登录：授权码流程带 PKCE（S256）和 nonce；未登录首屏请求 `/api/me` 时会直接随会话返回 `oneTapNonce` 并写入 cookie（`/api/auth/google/nonce` 保留作退出登录后等场景的回退），提交时两者必须一致。
   - 账号以 Google 的 `sub` 为准：同一邮箱换了 Google 账号（`sub` 不同）会被拒绝登录，登录页提示联系客服（`account_conflict`）；dev 登录建的账号（没有 `sub`）在第一次 Google 登录时绑定。
   - 注销账号只保留邮箱的加盐哈希（`deleted_accounts` 表，盐是 `SESSION_SECRET`），同一邮箱重新注册时不发注册赠送、不绑定邀请人。更换 `SESSION_SECRET` 后旧记录对不上。
   - 上传请求必须带 `Content-Length`（否则 411），超过上限直接 413，不读请求体。服务商成片超过 100 MB 判失败并退积分；带长度时流式写入 R2，没带长度时边读边计数，超过 48 MB 即停止。
@@ -305,10 +305,10 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
   - 支付结果页带 `order` 以外的参数（Dodo 回跳会附带买家邮箱）时，Worker 先 302 去掉再渲染，邮箱不会进入页面、统计、错误上报和浏览器历史；第一次请求的 URL 仍会出现在 Workers 日志里。
   - 举报表单不需要登录：回执只发给已登录、且填的是本人账号邮箱的举报人，防止表单被用来给任意地址发信；举报编号在提交后的页面上显示，处理结果仍发到填写的邮箱。
   - 报告安全漏洞见 [SECURITY.md](SECURITY.md)。
-- **CSP**：页面响应带 `Content-Security-Policy-Report-Only`，策略在 `src/server/csp.ts`。
+- **CSP**：页面响应默认由 `site.cspReportOnly` 控制为 `Content-Security-Policy-Report-Only`，策略在 `src/server/csp.ts`（含 `media-src 'self' blob:`）。
   - 每次请求生成 nonce（`src/server.ts` → `src/router.tsx` 的 `ssr.nonce`），框架输出的内联脚本都会带上它，`script-src` 不放开 `'unsafe-inline'`。自定义内联脚本放进 `__root.tsx` 的 `headScripts()`，不要直接写 `<script>`。
   - 已按官方文档放行 GA4、Cloudflare Web Analytics、Turnstile、Google 登录；接入新的第三方脚本、iframe 或接口时要在 `csp.ts` 里补来源。
-  - 违规报告发到 `/api/csp-report`，只写 Workers 日志 `[csp] <指令> blocked=… page=…`（URL 去掉 query，按 IP 限流）。上线观察一段时间没有误报后，把 `server.ts` 里的头名改成 `Content-Security-Policy` 即可强制执行。
+  - 违规报告发到 `/api/csp-report`，只写 Workers 日志 `[csp] <指令> blocked=… page=…`（URL 去掉 query，按 IP 限流）。上线观察一段时间没有误报后，把 `src/config/site.ts` 的 `cspReportOnly` 设为 `false` 即可强制执行 `Content-Security-Policy`。
   - 所有响应都带 `Permissions-Policy`，关闭摄像头、麦克风、定位、支付和 USB。
 
 ## 合规与内容安全

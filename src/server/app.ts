@@ -1,7 +1,7 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
-import { defaultStyle, findDuration, findPackage, findPlan, findStyle, isLocale, localePath, sellingPlans, site } from '#/config/site'
+import { defaultStyle, findPackage, findPlan, findStyle, findStyleDuration, isLocale, localePath, sellingPlans, site, stylePhotoCount } from '#/config/site'
 import { safeRedirectPath } from '#/lib/redirect'
 import { GENERATION_ID_PATTERN } from '#/lib/xmp'
 import { exportFileName, exportUserData } from './account-export'
@@ -48,7 +48,7 @@ import { createTakedown, isBlockedMedia, parseTakedown, type TakedownInput } fro
 import { turnstileSiteKey, verifyTurnstile } from './turnstile'
 import type { AppContext, GenerationRow, OrderRow, UploadRow, UserRow } from './types'
 import { ApiError, constantTimeEqual, createId, isCheckConstraintError, isProduction, nowIso, randomToken, sha256Hex } from './util'
-import { activeVideoProviderId } from './video'
+import { videoProviderIdForStyle } from './video'
 import { videoModelName } from './video/model-name'
 
 const MAX_ACTIVE_JOBS_PER_USER = 3
@@ -112,13 +112,31 @@ app.post(CLIENT_ERROR_PATH, async (c) => {
   return c.body(null, 204)
 })
 
+const ONE_TAP_NONCE_COOKIE = 'g_nonce'
+
+function issueOneTapNonce(c: Context<AppContext>): string {
+  const nonce = randomToken(18)
+  setCookie(c, ONE_TAP_NONCE_COOKIE, nonce, {
+    httpOnly: true,
+    secure: isProduction(c.env),
+    sameSite: 'Strict',
+    path: '/api/auth/google',
+    maxAge: 600,
+  })
+  return nonce
+}
+
 app.get('/api/me', async (c) => {
   const user = c.get('user')
   const settings = await getSettings(c.env)
+  const clientId = googleClientId(c.env) ?? null
+  const oneTapNonce = !user && clientId ? issueOneTapNonce(c) : null
+  c.header('Cache-Control', 'no-store')
   return c.json({
     user: user ? publicUser(user) : null,
+    oneTapNonce,
     config: {
-      googleClientId: googleClientId(c.env) ?? null,
+      googleClientId: clientId,
       devLogin: !isProduction(c.env),
       paymentProvider: settings.paymentProvider || c.env.PAYMENT_PROVIDER,
       turnstileSiteKey: turnstileSiteKey(c.env),
@@ -128,8 +146,6 @@ app.get('/api/me', async (c) => {
 })
 
 // ---------- Auth ----------
-
-const ONE_TAP_NONCE_COOKIE = 'g_nonce'
 
 app.get('/api/auth/google/start', async (c) => {
   await rateLimit(c.env.AUTH_LIMITER, c.req.header('cf-connecting-ip') ?? 'local')
@@ -182,14 +198,7 @@ app.get('/api/auth/google/callback', async (c) => {
 // One Tap 初始化前先取 nonce：同一个值存进只发往登录接口的 cookie，Google 签进 id_token，提交时两者必须一致
 app.get('/api/auth/google/nonce', (c) => {
   if (!googleClientId(c.env)) throw new ApiError(503, 'google_not_configured')
-  const nonce = randomToken(18)
-  setCookie(c, ONE_TAP_NONCE_COOKIE, nonce, {
-    httpOnly: true,
-    secure: isProduction(c.env),
-    sameSite: 'Strict',
-    path: '/api/auth/google',
-    maxAge: 600,
-  })
+  const nonce = issueOneTapNonce(c)
   c.header('Cache-Control', 'no-store')
   return c.json({ nonce })
 })
@@ -279,20 +288,32 @@ app.post('/api/generations', async (c) => {
   const settings = await getSettings(c.env)
   assertOpen(settings, user)
   await rateLimit(c.env.GENERATE_LIMITER, user.id)
-  const body = await readJson<{ uploadId: string; durationId: string; styleId?: string; mockOutcome: string; locale: string; consent: unknown }>(c)
+  const body = await readJson<{ uploadId: string; uploadIds: unknown; durationId: string; styleId?: string; mockOutcome: string; locale: string; consent: unknown }>(c)
   // 生成前必须同意（照片是本人或已获许可、对方成年）：服务端留存同意时间和当时的文案原文
   if (body.consent !== true) throw new ApiError(400, 'consent_required')
-  const duration = findDuration(body.durationId ?? '')
-  if (!duration) throw new ApiError(400, 'invalid_duration')
   // 不带 styleId 用默认风格；带了但不存在报错，不悄悄换风格
   const style = body.styleId === undefined || body.styleId === null ? defaultStyle : findStyle(String(body.styleId))
   if (!style) throw new ApiError(400, 'invalid_style')
+  // 时长档位跟着风格走（风格没配自己的就是全站的）
+  const duration = findStyleDuration(style, body.durationId ?? '')
+  if (!duration) throw new ApiError(400, 'invalid_duration')
   const db = c.env.DB
-  const upload = await db
-    .prepare('SELECT * FROM uploads WHERE id = ? AND user_id = ? AND expired_at IS NULL')
-    .bind(body.uploadId ?? '', user.id)
-    .first<UploadRow>()
-  if (!upload) throw new ApiError(400, 'invalid_upload')
+  // uploadIds 优先，兼容旧的单张 uploadId；张数必须等于风格要求（第 1 张 = 左边的人，第 2 张 = 右边的人）
+  const uploadIds: unknown = body.uploadIds ?? (body.uploadId === undefined ? [] : [body.uploadId])
+  if (!Array.isArray(uploadIds) || uploadIds.length !== stylePhotoCount(style) || uploadIds.some((id) => typeof id !== 'string')) {
+    throw new ApiError(400, 'invalid_upload')
+  }
+  const uploads: UploadRow[] = []
+  for (const uploadId of uploadIds as string[]) {
+    const found = await db
+      .prepare('SELECT * FROM uploads WHERE id = ? AND user_id = ? AND expired_at IS NULL')
+      .bind(uploadId, user.id)
+      .first<UploadRow>()
+    if (!found) throw new ApiError(400, 'invalid_upload')
+    uploads.push(found)
+  }
+  const upload = uploads[0]!
+  const secondUpload = uploads[1] ?? null
   const active = await db
     .prepare(`SELECT COUNT(*) AS n FROM generations WHERE user_id = ? AND status IN ('queued', 'processing')`)
     .bind(user.id)
@@ -302,7 +323,7 @@ app.post('/api/generations', async (c) => {
   if (cap > 0 && (await generationsToday(db, nowIso())) >= cap) throw new ApiError(429, 'daily_limit')
   await rememberLocale(c.env, user, body.locale)
 
-  const providerId = activeVideoProviderId(c.env)
+  const providerId = videoProviderIdForStyle(c.env, style)
   const mockOutcome = providerId === 'mock' && (body.mockOutcome === 'fail' || body.mockOutcome === 'hang' || body.mockOutcome === 'output_reject') ? body.mockOutcome : null
   const meta = mockOutcome ? JSON.stringify({ mockOutcome }) : null
   const id = createId('gen')
@@ -313,10 +334,10 @@ app.post('/api/generations', async (c) => {
       db
         .prepare(
           `INSERT INTO generations (id, user_id, template_id, duration_id, duration_seconds, credits_cost, upload_id,
-           status, provider, provider_meta, created_at, updated_at, consent_at, consent_text)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`,
+           second_upload_id, status, provider, provider_meta, created_at, updated_at, consent_at, consent_text)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, user.id, style.id, duration.id, duration.seconds, duration.credits, upload.id, providerId, meta, now, now, now, consent),
+        .bind(id, user.id, style.id, duration.id, duration.seconds, duration.credits, upload.id, secondUpload?.id ?? null, providerId, meta, now, now, now, consent),
       ...ledgerStatements(db, {
         userId: user.id,
         delta: -duration.credits,

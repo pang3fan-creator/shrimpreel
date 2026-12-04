@@ -80,6 +80,9 @@ export function zh(s: S): Content {
       dropHint: 'JPG、PNG 或 WebP · 不超过 10 MB',
       guidance: '最佳效果：单人、正对镜头、光线均匀、露出头部和肩膀。避免墨镜、口罩和重度滤镜。',
       change: '更换照片',
+      photoLeft: '左边的人',
+      photoRight: '右边的人',
+      duoGuidance: '这个视频里有两位舞者：每人一张照片，按他们站的位置分左右。',
       uploading: '上传中…',
       uploaded: '照片已就绪',
       stepStyle: '舞蹈风格',
@@ -536,6 +539,7 @@ export function zh(s: S): Content {
       styleDemo: `看看 ${k} 的效果`,
       faqTitle: '常见问题',
       related: '相关指南',
+      otherStyles: `更多 ${k} 风格`,
     },
     errors: {
       unauthorized: '请先登录。',

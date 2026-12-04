@@ -32,6 +32,8 @@
 - 监控告警已在本地完成：Cron 健康检查（生成失败率、死信、积压、支付回调、付款待核对、邮件），按 6 小时时间桶去重发给 `ADMIN_EMAILS`；死信队列由同一 Worker 消费，判失败并退积分。说明见 README 的“监控告警”。
 - GA4 同意横幅已在本地完成：Consent Mode v2 basic 模式，接受前不加载 gtag.js，撤回时删除 `_ga` 系列 Cookie；页脚可重新打开；隐私政策按统计配置自动调整。默认配置不启用 GA4（推荐 Cloudflare Web Analytics），浏览器流程用临时 `ga4Id` 验证过一次。说明见 README 的“合规与内容安全”。
 - 按风格可选的背景音乐（2026-11-02，本地完成）：`site.styles[].music`（默认 `null`）每个时长档位一段 AAC（m4a，seed/templates/ → R2 `templates/`）；成片存进 R2 后、审核和 XMP 之前，`src/server/music.ts` 用 `mediabunny` 纯 JS 混流（视频包原样拷贝，换掉原有音轨），期间 etag 变了、文件缺失、成片超过缓冲上限或 MP4 读不了都只 warn 跳过，不影响生成和积分。单元测试覆盖混流结果与跳过路径；未验证：真实 provider 成片和 Workers 运行时里的耗时与内存（本地 Node 约 25ms），也没有 e2e。
+- 双人风格、按风格指定服务商和时长（2026-11-11，本地完成）：`site.styles[]` 可选 `photos: 2`、`provider`、`durations`；`POST /api/generations` 接受 `uploadIds`，第二张照片存 `generations.second_upload_id`（迁移 0018），保留期清理、举报下架、账号导出同步处理；NanoAPI 一次提交两张 `image_urls`，fal、yir 拒绝多图；生成器双槽位上传，草稿带两张。单元测试覆盖任务提交、provider 选择、去重、保留期、配置检查；e2e 有单人风格收两张照片的拒绝用例，双人 UI 用例在模板里跳过（模板没有双人风格）。真实效果在 christmas-dance-ai 用 NanoAPI genjutsu 手动实测过一次（2026-11-11，480p 15 秒，计费 $1.755）：第 1 张照片对应左边的人，没有串脸；还没走过模板代码的线上全链路。
+- 主推风格 `site.featuredStyleId`（2026-11-11）：首页 hero 标签和生成器默认选中它并排在最前，默认风格（API 回落）不变；christmas-dance-ai 用它主推双人舞。
 - 首页可选规格表（2026-11-07，本地完成）：`specs`（`{ eyebrow, title, rows: [{ label, value }] }`，设为 `null` 不渲染）在 What is 之后渲染为 `<dl>`，模板默认值从 `site` 读上传格式、风格、时长、比例和最低价。起因是第一个热词站的 GEO 检查里，ChatGPT 推荐卡片的事实基本照搬竞品页面的规格块。没有单独的 e2e，靠 typecheck 和 SSR 输出核对。
 - 文章段落可选表格（2026-11-04，本地完成）：`sections[i].table`（`{ head, rows }`）渲染为带行标题的 `<table>`，窄屏横向滚动，用于对比表和规格表；模板示例 `howTo` 带一张时长对应积分的表，e2e 在“文章可选能力”用例里核对表头和行数。
 - 文章封面已完成（2026-10-26）：`site.articles[].cover` 可选，用在 `/guides` 卡片、文章顶部、`og:image` 和 Article `image`；`scripts/article-cover.mjs` 从站点视频截帧生成 1200×630 封面（2026-10-27 起带标题、分类标签、品牌名和 6 种版式）；e2e 覆盖 SPA 切换后 `og:image` 不残留。
@@ -39,7 +41,7 @@
 - 同意横幅改为按地区（2026-10-31）：欧洲经济区、英国、瑞士和无法判断国家的访客默认关闭统计 Cookie 并弹横幅，其他地区默认开启、不弹横幅，页脚可拒绝。依据：竞品（JibJab、Elf Yourself、Kling、CapCut 等）对美国访客都不弹横幅；之前全球弹横幅时，不点横幅的大部分访客不进 GA，漏斗看不全。单元测试覆盖国家判断和默认值，本地带 `cf-ipcountry` 实测，工件在 `.tmp/geo-consent/`。
 - 先体验后登录和手机扫码传图（2026-10-31，本地完成）：生成器草稿（照片、风格、时长）存 IndexedDB，跨登录和付款保留，访客看到草稿保留提示和最低价；桌面端扫码用手机选图，经 R2 `handoff/` 中转。没改用户表、积分和支付，完整的免登录购买等 Clarity/GA 漏斗数据再定。单元测试和 4 个 e2e 用例覆盖，工件在 `.tmp/guest-draft-handoff/`；真机扫码和真实 R2 条件写未验证。
 - 可选的 Microsoft Clarity 录屏已完成（2026-10-31）：`analytics.clarityId`，只在正式域名加载、`/admin` 不录；未同意时无 Cookie 模式，同意横幅的选择同步给 Clarity（`consentv2`）；隐私政策和横幅文案按配置调整，CSP 放行，单元测试覆盖。用于排查“打开收银台不付款”。
-- CSP 与 Permissions-Policy 已在本地完成：页面下发 `Content-Security-Policy-Report-Only`，内联脚本用每次请求的 nonce，违规写 `[csp]` 日志。dev 与生产构建下公开页、生成流程、后台、GA4 同意后加载均为零违规。**仍是 Report-Only**，上线观察无误报后再改为强制执行。说明见 README 的“关键设计”。
+- CSP 与 Permissions-Policy 已在本地完成：默认按 `site.cspReportOnly` 下发 `Content-Security-Policy-Report-Only`（策略含 `media-src 'self' blob:`），内联脚本用每次请求的 nonce，违规写 `[csp]` 日志。dev 与生产构建下公开页、生成流程、后台、GA4 同意后加载均为零违规。**仍是 Report-Only**，上线观察无误报后将 `site.cspReportOnly` 设为 `false` 即可强制执行。说明见 README 的“关键设计”。
 - 开源前安全排查（2026-10-20）已在本地完成，报告在 `.tmp/security-audit/report.md`（只在作者本机，不入库）：
   - 已修复：
     - 登录后 `redirect` 的开放重定向，包括 `/\evil`、`/..//evil` 等写法；
@@ -224,6 +226,23 @@
 - 页脚“问问 AI”：`/llms.txt` 链接和 5 个带预填提问的 AI 按钮（`src/lib/ask-ai.ts`，图标来自 simple-icons CC0 和 @lobehub/icons MIT），`nofollow`。
 - 测试：`tests/unit/theme.test.ts`；e2e `seo.spec.ts` 1 个（问问 AI 链接、中文提问、llms.txt）。acid 和 classic 的亮色、暗色、手机截图在 `.tmp/theme-acid/`。
 - 未验证：同意卡片没有 e2e（模板默认不填 `ga4Id`），只用临时 `ga4Id` 在浏览器里看过显示和 ×；各家 AI 是否按预填提问自动提交、Gemini 预填走的是 Google AI Mode。
+
+**#38 风格落地页**（2026-11-22，参考圣诞视频竞品“每个模板一个页面”的做法）
+
+- 文章加 `landing: true`（同时要有有效的 `style`）就成为该风格的落地页：顶部是预选该风格的生成器和样片，下面是正文、三步流程、FAQ、其他风格入口，三步流程和文末按钮都指向本页 `#create`；面包屑和 BreadcrumbList 只有首页 → 本页；首页“Made with”的风格名链过去。`style` 无效时按普通文章渲染。
+- 新增 `styleLandingArticle(styleId)`；文案新增 `guides.otherStyles`（站点文件，合并后要补）。站内从一个落地页点到另一个时，生成器的预选风格跟着换（按 slug 重新挂载）。
+- 文章 content 可选 `steps` 替换首页的三步；双人风格或有自己 `durations` 的风格，落地页必须写（`tests/unit/styles.test.ts`）。三步始终写本页风格，生成器里换风格后以上传槽和时长卡片为准，和首页一致。落地页不显示 `cover`，封面只作分享图、`Article.image` 和列表配图。单风格站只要有落地页，首页 Made with 也显示风格名并链过去。
+- Codex 评审（2026-11-22，FAIL → 已修）：双人落地页的三步、单风格站缺入口、封面与落地页叠加、holiday 暗色悬停对比度四条 BLOCKING 已改；丝带选择器收窄到 `.site-header` / `.site-footer`。没采纳：落地页用例写死 `starter`（全套 e2e 都这样用）、对照文章缺失时整条跳过（原有行为）。第 2 轮：有自己 `durations` 的风格也必须写 `steps`（已加进单测）；“生成器换风格后三步不跟着换”不改，理由同上。
+- 测试：e2e `seo.spec.ts` 新增“风格落地页”1 个（SSR 有生成器和样片、中英各一、三步来源、登录回跳、首页 Made with 链接、多风格时其他风格入口和站内切换、生成记录的 `templateId`）；原“文章可选能力”只挑非落地页的绑定文章，“文章封面”优先选普通文章。
+- 未验证：模板只有一种风格，多风格分支（其他风格入口、站内切换、首页链接）要在多风格站点上跑。
+
+**#39 圣诞主题 `holiday`**（2026-11-22，参考圣诞视频竞品的节日感，配色和装饰自己定）
+
+- 第三套主题：亮色霜白、暗色“平安夜”深松绿，蔓越莓红强调、暖金点缀；标题用 Young Serif（SIL OFL 1.1，拉丁子集 27 KB 自托管在 `src/assets/fonts/`，`font-display: optional` 加 `<link rel="preload">`，只有 holiday 站点预加载），中文标题回退系统衬线；页头 6px、页脚 12px 格纹丝带，首屏两层慢速飘雪（`prefers-reduced-motion` 下静止）。全部是 CSS，没有改组件结构。
+- `@source not './assets'`：字体许可证文本里的英文单词会被 Tailwind 当成类名扫进来。
+- 对比度（WCAG AA）：暗色 `--accent` 取 `#cf3149`，白字 5.01:1、按钮悬停 opacity-90 后 4.74:1、卡片上的大号数字 3.03:1。所有主题的链接悬停文字改用 `--accent-text`（classic 亮色原来 3.97:1，acid 亮色几乎看不见）。
+- 测试：`tests/unit/theme.test.ts` 自动覆盖新主题的亮色、暗色两组变量；e2e seo + smoke 11 个通过（模板仍是 classic）；评审修复后完整 e2e 88 个通过、4 个按模板配置跳过（多风格、双人、aiMetadata、欺诈预警自动退款），日志 `.tmp/christmas-theme-pages/e2e-full.log`。亮色、暗色、桌面、手机截图在 `.tmp/christmas-theme-pages/holiday-shots/`（首页、中文首页、落地页、价格页、指南、登录页）。
+- 未验证：没有用 `site.theme = 'holiday'` 跑过 e2e 和生产构建的 SSR preload，第一个切换到 holiday 的站点做；暗色下文末 CTA 卡片沿用现有反色（奶油底），没有单独调。
 
 **#6 积分分批次与过期**（2026-10-21）
 

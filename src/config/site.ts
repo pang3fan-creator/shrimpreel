@@ -39,6 +39,12 @@ export const site = {
     {
       // 写入 generations.template_id，发布后不要改
       id: 'neon-shuffle-v1',
+      // 双人风格（可选三项，都不写 = 单人照、用 VIDEO_PROVIDER、用全站 durations）：
+      //   photos: 2        要两张照片，第 1 张 = 源视频里站左边的人，第 2 张 = 右边的人。需要支持多图的服务商，目前只有 nanoapi，所以必须同时写 provider: 'nanoapi'
+      //   provider: '...'  这个风格固定走某个服务商（'fal' | 'yir' | 'nanoapi'），覆盖 VIDEO_PROVIDER；用到的服务商密钥也要配齐（config-health 会检查）
+      //   durations: [...] 这个风格自己的时长档位，替换全站 durations，格式同 durations（{ id, seconds, credits, isFull? }）。
+      //                    id 写入 generations.duration_id，全站（含 durations 和所有风格）不能重复，发布后不要改
+      // 下面的 sources 和 music 的键 = 这个风格实际用的时长档位 id（有 durations 时是它自己的 id）
       // 键 = durations[].id，每个档位都要有
       sources: { short: 'neon-shuffle-v1-6s.mp4', medium: 'neon-shuffle-v1-12s.mp4', full: 'neon-shuffle-v1-18s.mp4' },
       // 这种风格的 prompt，覆盖 video.yir.prompt 和 video.nanoapi.prompt；null = 用默认
@@ -61,6 +67,9 @@ export const site = {
       },
     },
   ],
+  // 主推风格：首页 hero 标签和生成器默认选中它、排在最前面（例如新出的趋势风格）。
+  // null = 默认风格（styles[0]）。只影响界面，请求不带 styleId 时仍用默认风格。
+  featuredStyleId: null as string | null,
 
   // 全站共用的首页展示素材
   examples: {
@@ -197,9 +206,12 @@ export const site = {
     enabled: false as boolean,
   },
 
-  // Stripe 早期欺诈预警（actionable）时是否自动经支付商全额退掉剩余金额，避免之后的拒付。
-  // 关闭时只通知管理员，由管理员在后台核对后手动退款
-  fraudWarningAutoRefund: false as boolean,
+  // Stripe 早期欺诈预警（actionable）时是否自动经支付商全额退掉剩余金额并立即回收剩余积分，避免之后的拒付。
+  // 默认开启；设为 false 时只通知管理员，由管理员在后台核对后手动退款
+  fraudWarningAutoRefund: true as boolean,
+
+  // CSP 是否仅上报（Report-Only）。上线观察 [csp] 日志无误报后改为 false 即可切到强制执行 Content-Security-Policy
+  cspReportOnly: true as boolean,
 
   // SEO 文章（指南），按展示顺序排列。slug 是根路径：/<slug> 与 /zh/<slug>；正文在 src/content/<locale>.ts 的 articles[key]。
   // 新增文章：这里加一项，各语言 content 的 articles 补同名 key（缺了 typecheck 会报错）。
@@ -208,11 +220,12 @@ export const site = {
   // cover 可选：public/ 下 1200×630 的图片路径，用在列表卡片、文章顶部、og:image 和 Article 的 image；
   // 用 scripts/article-cover.mjs 从站点自己的视频截帧生成（带标题、标签，可选多种版式）。不填时卡片没有图，og:image 用站点默认图
   // style 可选：填 styles[].id，文章页在导语后显示该风格的原片和 AI 样片，文末按钮跳到 /?style=<id>#create 预选风格；id 不存在就当没填
+  // landing 可选：true 且 style 有效时，文章页变成该风格的落地页（顶部嵌入预选该风格的生成器和样片，正文、三步流程、FAQ、其他风格入口在下面）；style 无效时按普通文章渲染
   // 文章正文的 faq 可选（content 的 articles[key].faq）：有就在正文后渲染折叠问答并输出 FAQPage 结构化数据
   // 段落的 table 可选（sections[i].table，{ head, rows }）：渲染在该段文字之后，第一列作行标题，适合对比表和规格表；窄屏横向滚动
   articles: [
     { key: 'trend', slug: 'neon-shuffle-ai-trend', publishedAt: '2026-10-20', updatedAt: '2026-10-20', cover: '/guides/neon-shuffle-ai-trend.jpg' },
-    { key: 'howTo', slug: 'how-to-make-neon-shuffle-ai-video', publishedAt: '2026-10-20', updatedAt: '2026-10-20', style: 'neon-shuffle-v1' },
+    { key: 'howTo', slug: 'how-to-make-neon-shuffle-ai-video', publishedAt: '2026-10-20', updatedAt: '2026-10-20', style: 'neon-shuffle-v1', landing: true },
   ],
 
   seo: {
@@ -284,9 +297,20 @@ export interface ExampleClip {
   credit: string
 }
 
+// 风格自己的时长档位（Style.durations），字段同 site.durations
+export interface StyleDuration {
+  id: string
+  seconds: number
+  credits: number
+  isFull?: boolean
+}
+
 export interface Style {
   id: string
-  sources: Readonly<Record<DurationOption['id'], string>> // 键 = durations[].id，值 = seed/templates/ 里的文件名
+  photos?: 1 | 2 // 需要几张照片，默认 1；第 1 张 = 源视频左边的人，第 2 张 = 右边的人
+  provider?: 'fal' | 'yir' | 'nanoapi' // 固定走某个视频服务商；不写 = 用 VIDEO_PROVIDER
+  durations?: readonly StyleDuration[] // 这个风格自己的时长档位，替换 site.durations；id 全站唯一
+  sources: Readonly<Record<string, string>> // 键 = 该风格的时长档位 id（styleDurations），值 = seed/templates/ 里的文件名
   prompt: string | null
   scene: StyleScene | null
   music: Readonly<Record<string, string>> | null // 键 = durations[].id，值 = seed/templates/ 里的 .m4a 文件名；null = 不加背景音乐
@@ -298,8 +322,12 @@ export interface Style {
 }
 
 export const STYLES: readonly Style[] = site.styles
-// 第一个风格是默认风格：请求不带 styleId、首页 SSR 和 SEO 都用它
+// 第一个风格是默认风格：请求不带 styleId 和首页结构化数据用它
 export const defaultStyle: Style = STYLES[0]!
+// 首页和生成器默认选中的风格（site.featuredStyleId，没设或 id 不存在时是默认风格）
+export const featuredStyle: Style = (site.featuredStyleId === null ? undefined : findStyle(site.featuredStyleId)) ?? defaultStyle
+// 界面上的风格顺序：主推风格在前，其余按 site.styles 的顺序
+export const DISPLAY_STYLES: readonly Style[] = [featuredStyle, ...STYLES.filter((s) => s !== featuredStyle)]
 
 export function findStyle(id: string): Style | undefined {
   return STYLES.find((s) => s.id === id)
@@ -307,6 +335,19 @@ export function findStyle(id: string): Style | undefined {
 
 export function findDuration(id: string) {
   return site.durations.find((d) => d.id === id)
+}
+
+export function stylePhotoCount(style: Style): 1 | 2 {
+  return style.photos ?? 1
+}
+
+// 风格实际可选的时长档位：自己配了用自己的，否则用全站的
+export function styleDurations(style: Style): readonly StyleDuration[] {
+  return style.durations ?? site.durations
+}
+
+export function findStyleDuration(style: Style, id: string): StyleDuration | undefined {
+  return styleDurations(style).find((d) => d.id === id)
 }
 
 export function findPackage(id: string) {
@@ -352,8 +393,14 @@ export interface Article {
   related?: readonly ArticleKey[]
   cover?: string
   style?: string
+  landing?: boolean
 }
 export const ARTICLES: readonly Article[] = site.articles
+
+// 某个风格的落地页文章（landing: true 且 style 指向它的第一篇）
+export function styleLandingArticle(styleId: string): Article | undefined {
+  return ARTICLES.find((a) => a.landing && a.style === styleId)
+}
 
 export function findArticle(slug: string) {
   return ARTICLES.find((a) => a.slug === slug)

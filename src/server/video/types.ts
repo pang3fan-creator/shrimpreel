@@ -5,11 +5,14 @@ export interface VideoSubmitInput {
   // 任务所属风格：prompt、两步走的首帧都跟着风格走
   style: Style
   durationSeconds: number
-  imageUrl: string
+  // 用户照片的签名地址；第 1 张 = 源视频左边的人（单人风格只有一张）
+  imageUrls: readonly string[]
   sourceVideoUrl: string
   sourceVideoKey: string
   webhookUrl: string
   meta: Record<string, unknown>
+  // 是否为队列重试提交：首次为 false（可跳过列表去重直接创建），重试为 true（需先查重避免重复扣费）
+  isRetry?: boolean
 }
 
 export interface VideoSubmitResult {

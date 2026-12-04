@@ -4,6 +4,114 @@ Notable changes to the template. Derived sites pick them up with `git merge` fro
 
 中文说明在每条下方。
 
+## 2026-11-22
+
+### Changed: costume styles can share source videos
+
+- Two styles may now point `sources` at the same files, as long as each has its own `scene.frame` and the frames differ: the same dance in a different outfit and scene, without copying the videos. `tests/unit/styles.test.ts` still fails when a style repeats a file across its own durations, or when styles share a source without distinct first frames (they would produce the same video). A new test checks that every `scene.frame` exists in `seed/templates/`.
+
+Upgrading a site: merge upstream; nothing to change. If an existing `scene.frame` points to a file that isn't in `seed/templates/`, add it there (it is uploaded to R2 `templates/` with the source videos).
+
+变更：换装风格可以共用源视频。
+- 两个风格的 `sources` 现在可以指向同一批文件，前提是各自有 `scene.frame` 且首帧不同：同一段舞换一套服装和场景，不用复制视频。同一风格的不同时长档位用了同一个文件，或者共用源视频的风格没有各自不同的首帧（出的片子会一样），`tests/unit/styles.test.ts` 照样失败。新增一条测试检查每个 `scene.frame` 都在 `seed/templates/` 里。
+
+站点升级：合并 upstream 即可，不用改别的。已有的 `scene.frame` 如果不在 `seed/templates/` 里，补进去（它和源视频一起上传到 R2 的 `templates/`）。
+
+### Added: style landing pages
+
+- An article with a valid `style` and `landing: true` becomes that style's landing page: the generator (style preselected) and the style's sample videos at the top, then the body, the three steps, the FAQ and links to the other styles (to their landing pages when they have one). The steps and the closing button point to `#create` on the page, the breadcrumb and BreadcrumbList are Home → page, a signed-out visitor returns to the page after signing in, and the home page's "Made with" links the style name to it (now shown on a single-style site too when the style has a landing page). With an unknown `style` the article renders as before. Helper: `styleLandingArticle(styleId)`.
+- The three steps come from the home page unless the article's content sets `steps` (`[{ title, body }]`). The home page's steps describe one solo photo and the site-wide `durations`, so a landing page for a two-photo style, or for a style with its own `durations`, must set `steps` in every locale; `tests/unit/styles.test.ts` fails otherwise. The steps always describe the page's own style; if a visitor switches style in the generator, the upload slots and length cards show what the new style needs (the home page works the same way).
+- A landing page doesn't render the `cover` image (the generator takes the top); the cover remains the share image, `Article.image` and the guide card picture.
+
+Upgrading a site: merge upstream and add `guides.otherStyles` to both `src/content/en.ts` and `zh.ts` (for example `` `More ${k} styles` `` / `` `更多 ${k} 风格` ``), otherwise typecheck fails. To use it, set `landing: true` on an article that has `style` in `src/config/site.ts`; for a two-photo style, or a style with its own `durations`, also add `steps` to that article in both content files.
+
+新增：风格落地页。
+- 带有效 `style` 的文章再加 `landing: true`，就成为该风格的落地页：顶部是预选该风格的生成器和样片，下面依次是正文、三步流程、FAQ 和其他风格入口（有落地页的链到落地页）。三步流程和文末按钮指向本页 `#create`，面包屑和 BreadcrumbList 只有首页 → 本页，访客登录后回到本页，首页“Made with”里的风格名也链到这里（单风格站只要该风格有落地页也显示）。`style` 无效时按原来的普通文章渲染。新增 `styleLandingArticle(styleId)`。
+- 三步流程默认用首页的，文章 content 里写了 `steps`（`[{ title, body }]`）就用文章的。首页的三步按单人照和全站 `durations` 写，所以双人风格、或者有自己 `durations` 的风格，落地页每种语言都要写 `steps`，否则 `tests/unit/styles.test.ts` 失败。三步始终写本页风格；访客在生成器里换了风格，以上传槽和时长卡片显示的要求为准（首页也是这样）。
+- 落地页不渲染 `cover` 封面图（首屏是生成器），封面仍用作分享图、`Article.image` 和指南列表卡片的配图。
+
+站点升级：合并 upstream 后在 `src/content/en.ts`、`zh.ts` 两份里补 `guides.otherStyles`（例如 `` `More ${k} styles` `` / `` `更多 ${k} 风格` ``），否则 typecheck 报错。要启用时，在 `src/config/site.ts` 给带 `style` 的文章加 `landing: true`；双人风格或有自己 `durations` 的风格，还要在两份 content 里给这篇文章写 `steps`。
+
+### Added: `holiday` theme
+
+- A third theme for Christmas sites: frost white light mode and a deep pine "Christmas Eve" dark mode, cranberry accent with warm gold, Young Serif headings, a tartan ribbon on the header and footer, and light snow behind the hero that stops with `prefers-reduced-motion`. The decoration is CSS (the header and footer gained `site-header` / `site-footer` classes for it), and the root route preloads the font for this theme only. The font (SIL OFL 1.1, Latin subset, 27 KB) is self-hosted with its license in `src/assets/fonts/` and preloaded only when `site.theme` is `holiday`; Chinese headings fall back to the system serif.
+- `src/styles.css` now has `@source not './assets'` so Tailwind doesn't scan the font license text for class names.
+- All themes: hovered text links now use `--accent-text` instead of `--accent`. `--accent` is meant for icons, large text and fills; as link text it fell below 4.5:1 in classic light mode (3.97:1) and was close to invisible in acid light mode. Dark classic and acid look the same as before (the two values are equal there).
+
+Upgrading a site: merge upstream; nothing to change. To use it, set `theme: 'holiday'` in `src/config/site.ts`.
+
+新增：`holiday` 圣诞主题。
+- 给圣诞站用的第三套主题：亮色霜白、暗色“平安夜”深松绿，蔓越莓红强调加暖金点缀，标题用 Young Serif，页头页脚有格纹丝带，首屏有小雪，`prefers-reduced-motion` 下不动。装饰由 CSS 实现（页头页脚为此加了 `site-header`、`site-footer` 类），根路由只在这个主题下预加载字体。字体（SIL OFL 1.1，拉丁子集，27 KB）和许可证自托管在 `src/assets/fonts/`，只有 `site.theme` 为 `holiday` 时才预加载；中文标题回退到系统衬线字体。
+- `src/styles.css` 加了 `@source not './assets'`，免得 Tailwind 把字体许可证里的英文单词当成类名。
+- 所有主题：链接悬停后的文字色从 `--accent` 改为 `--accent-text`。`--accent` 只适合图标、大字和背景，做链接文字时 classic 亮色只有 3.97:1，acid 亮色几乎看不见；classic、acid 的暗色两者取值相同，外观不变。
+
+站点升级：合并 upstream 即可，不用改别的。要启用时，在 `src/config/site.ts` 里把 `theme` 改成 `'holiday'`。
+
+## 2026-11-12
+
+### Fixed: SEO e2e when the trend article has its own FAQ
+
+- `tests/e2e/seo.spec.ts` ("head syncs after client-side navigation") no longer requires zero `FAQPage` blocks on the trend article. It now expects exactly one when `articles.trend.faq` is set and none otherwise, so the home page's FAQPage still must not leak into the article. Before, a site that added a FAQ to that article failed the test.
+
+Upgrading a site: merge upstream; nothing to change.
+
+修复：trend 文章自带 FAQ 时的 SEO e2e。
+- `tests/e2e/seo.spec.ts`（“客户端路由切换后 head 同步更新”）不再要求 trend 文章里没有 `FAQPage`：`articles.trend.faq` 有内容时要求恰好一个，没有时为零，首页的 FAQPage 仍然不能带到文章页。之前站点给这篇文章加了 FAQ，这个用例就会失败。
+
+站点升级：合并 upstream 即可，不用改别的。
+
+## 2026-11-11
+
+### Added: featured style
+
+- `site.featuredStyleId` (default `null`) picks the style the home page and the generator select by default and list first, for example a new trend style. The default style (`styles[0]`) is unchanged and still serves requests without a `styleId`, so a site can feature a two-photo style while keeping a one-photo default. Helpers: `featuredStyle`, `DISPLAY_STYLES` (featured first, then `site.styles` order). An id that matches no style fails `tests/unit/styles.test.ts`.
+
+Upgrading a site: merge upstream and add `featuredStyleId: null` to `site` in `src/config/site.ts` (or a style id to feature it), otherwise typecheck fails.
+
+新增：主推风格。
+- `site.featuredStyleId`（默认 `null`）指定首页和生成器默认选中、排在最前面的风格，比如新出的趋势风格。默认风格（`styles[0]`）不变，请求不带 `styleId` 时仍用它，所以站点可以主推双人风格，同时保留单人的默认风格。新增 `featuredStyle`、`DISPLAY_STYLES`（主推在前，其余按 `site.styles` 的顺序）。写了不存在的 id 时 `tests/unit/styles.test.ts` 报错。
+
+站点升级：合并 upstream 后在 `src/config/site.ts` 的 `site` 里加 `featuredStyleId: null`（或写要主推的风格 id），否则 typecheck 报错。
+
+### Fixed: e2e with a featured two-photo style
+
+- Shared e2e specs that upload one photo and use `site.durations` (smoke, phone-upload draft, security-headers, settings checkout-paused) now open the home page with `SOLO_HOME` (`/?style=<default style>`) from `tests/e2e/helpers.ts`. Before, a site featuring a duo style failed them (two drop zones, the duo's own durations).
+
+修复：主推双人风格时的 e2e。
+- 按“一张照片 + `site.durations`”写的共用 e2e（smoke、phone-upload 草稿、security-headers、settings 暂停收款）改用 `tests/e2e/helpers.ts` 的 `SOLO_HOME`（`/?style=<默认风格>`）打开首页。之前站点主推双人风格时，这些用例会因为出现两个上传区、时长换成双人档位而失败。
+
+### Added: two-photo ("duo") styles, per-style provider and per-style durations
+
+- `site.styles[]` takes three optional fields (omit them and nothing changes): `photos: 2` (the style needs two photos, photo 1 = the person on the left of the source video, photo 2 = the right), `provider: 'fal' | 'yir' | 'nanoapi'` (pin the style to one video provider instead of `VIDEO_PROVIDER`) and `durations: [{ id, seconds, credits, isFull? }]` (this style's own length options, replacing `site.durations`). Duration ids must be unique across `site.durations` and every style (they are written to `generations.duration_id`); `sources` and `music` are keyed by the style's own ids. Helpers: `stylePhotoCount`, `styleDurations`, `findStyleDuration`.
+- Two photos need a provider that takes several images; only NanoAPI (genjutsu, `image_urls`) does, so `photos: 2` requires `provider: 'nanoapi'` (`tests/unit/styles.test.ts` checks). fal and yir fail such a task with `multi_photo_unsupported` (refunded). `mock` still overrides everything in dev and e2e.
+- `POST /api/generations` accepts `uploadIds: string[]` (the old `uploadId` still works for one photo). The count must equal what the style needs, otherwise 400 `invalid_upload` and nothing is charged. The second photo is stored in `generations.second_upload_id`; retention, takedown (both photos are hashed, blocked and removed) and the account export treat it like the first. `VideoSubmitInput.imageUrl` became `imageUrls`.
+- The generator shows two side-by-side drop zones (left / right, `photo-input` and `photo-input-2`) for a duo style, offers that style's own durations, and the draft saved across sign-in keeps both photos.
+- `config-health` / `doctor` / `sync-secrets` require the secrets of every provider a style pins (`styleProviders`).
+
+Upgrading a site: merge upstream, then `npm run db:migrate:remote` (migration `0018_second_photo.sql`). `src/content/en.ts` and `zh.ts` are site files: add `generator.photoLeft`, `photoRight` and `duoGuidance` to both or typecheck fails. If a style pins `nanoapi`, set `NANOAPI_API_KEY` (`npx wrangler secret put NANOAPI_API_KEY`) even when `VIDEO_PROVIDER` is something else; `npm run doctor` checks it. Custom code that calls a provider's `submit` must pass `imageUrls` instead of `imageUrl`.
+
+新增：双人风格（两张照片）、按风格指定服务商、按风格配时长。
+- `site.styles[]` 新增三个可选字段（不写则行为不变）：`photos: 2`（需要两张照片，第 1 张 = 源视频左边的人，第 2 张 = 右边的人）、`provider: 'fal' | 'yir' | 'nanoapi'`（这个风格固定走某个服务商，覆盖 `VIDEO_PROVIDER`）、`durations: [{ id, seconds, credits, isFull? }]`（这个风格自己的时长档位，替换 `site.durations`）。时长 id 在 `site.durations` 和所有风格里不能重复（会写入 `generations.duration_id`），`sources`、`music` 的键用该风格自己的 id。新增辅助函数 `stylePhotoCount`、`styleDurations`、`findStyleDuration`。
+- 两张照片需要支持多图的服务商，目前只有 NanoAPI（genjutsu 的 `image_urls`），所以 `photos: 2` 必须同时写 `provider: 'nanoapi'`（`tests/unit/styles.test.ts` 核对）。fal、yir 收到两张会以 `multi_photo_unsupported` 失败并退积分。本地和 e2e 里 `mock` 仍然压过一切。
+- `POST /api/generations` 接受 `uploadIds: string[]`（旧的 `uploadId` 仍可用于单张）。张数必须等于风格要求，否则返回 400 `invalid_upload` 且不扣积分。第二张存在 `generations.second_upload_id`；保留期清理、举报下架（两张都算哈希、拉黑、删除）和账号导出都和第一张一视同仁。`VideoSubmitInput.imageUrl` 改成了 `imageUrls`。
+- 生成器在双人风格下显示左右并排的两个上传区（`photo-input`、`photo-input-2`），时长用该风格自己的档位，登录前保存的草稿也带上两张照片。
+- `config-health`、`doctor`、`sync-secrets` 会检查风格指定的每个服务商的密钥（`styleProviders`）。
+
+站点升级：合并 upstream 后运行 `npm run db:migrate:remote`（迁移 `0018_second_photo.sql`）。`src/content/en.ts`、`zh.ts` 属于站点文件，两份都要补 `generator.photoLeft`、`photoRight`、`duoGuidance`，否则 typecheck 报错。若有风格指定了 `nanoapi`，即使 `VIDEO_PROVIDER` 是别的也要配 `NANOAPI_API_KEY`（`npx wrangler secret put NANOAPI_API_KEY`），`npm run doctor` 会检查。自己调用 provider `submit` 的代码要把 `imageUrl` 改成 `imageUrls`。
+
+### Fixed: llms.txt and example grids follow duo styles
+
+- `/llms.txt` said "Input: one photo" and listed only `site.durations`. It now names the styles that take two photos, and when a style has its own `durations` it lists lengths and credits per style (sites without per-style durations get the same sentence as before).
+- The home page hero and the article style demo always used three columns (original + two AI samples). A style with a single AI sample now gets two columns at the same card size instead of an empty slot.
+
+Upgrading a site: merge upstream. `src/server/seo.ts`, `src/routes/{-$locale}/index.tsx` and `src/routes/{-$locale}/$slug.tsx` are template files; take the template's version on conflict.
+
+修复：llms.txt 和样片区跟上双人风格。
+- `/llms.txt` 原来写死“Input: one photo”，时长只列 `site.durations`。现在会写出哪些风格要两张照片；有风格配了自己的 `durations` 时按风格分别列时长和积分（没配的站点输出和以前一样）。
+- 首页 hero 和文章页的风格样片区固定三列（原片 + 两段 AI 样片）。只有一段 AI 样片的风格现在用两列，卡片大小不变，不再空一格。
+
+站点升级：合并 upstream。`src/server/seo.ts`、`src/routes/{-$locale}/index.tsx`、`src/routes/{-$locale}/$slug.tsx` 属于模板文件，冲突时取模板的版本。
+
 ## 2026-11-08
 
 ### Fixed: phone photos no longer fail to upload; photos the video model can't take are rejected before upload
