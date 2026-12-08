@@ -153,10 +153,21 @@ const stagingFile = 'wrangler.staging.jsonc'
 const removeStaging = existsSync(stagingFile)
 if (removeStaging) changes.push(`${stagingFile}  删除（模板自身的预发配置）`)
 
-// ---------- package.json ----------
+// ---------- package.json + package-lock.json ----------
 const pkgFile = 'package.json'
 let pkg = readFileSync(pkgFile, 'utf8')
+const oldPkgName = JSON.parse(pkg).name
 pkg = replaceOnce(pkg, pkgFile, `name = ${name}`, /(\n  "name": )"[^"]*"/, `$1"${name}"`)
+// 锁文件里的包名要和 package.json 一致：顶层和 packages[""] 各一处
+const lockFile = 'package-lock.json'
+let lock = readFileSync(lockFile, 'utf8')
+if (oldPkgName !== name) {
+  const from = `"name": "${oldPkgName}"`
+  const count = lock.split(from).length - 1
+  if (count !== 2) throw new Error(`${lockFile}: 包名应命中 2 处（顶层和 packages[""]），实际 ${count} 处`)
+  lock = lock.split(from).join(`"name": "${name}"`)
+  changes.push(`${lockFile}  包名 ${oldPkgName} → ${name}`)
+}
 
 // 文章封面文件名带旧 slug；跟着改成新 slug，避免清单里重新截帧后路径对不上（图片内容仍需重做）
 const oldTrendSlug = site.articles.find((a) => a.key === 'trend')?.slug
@@ -189,6 +200,7 @@ if (write) {
   writeFileSync(siteFile, siteSrc)
   writeFileSync(wranglerFile, wrangler)
   writeFileSync(pkgFile, pkg)
+  writeFileSync(lockFile, lock)
   for (const [file, text] of contentEdits) writeFileSync(file, text)
   if (removeStaging) rmSync(stagingFile)
   for (const [from, to] of coverRenames) {
