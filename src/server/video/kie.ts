@@ -45,10 +45,11 @@ export function createKieProvider(env: Env): VideoProvider {
   return {
     id: 'kie',
     async submit(input) {
+      if (input.imageUrls.length > 1) throw new VideoProviderError('multi_photo_unsupported', 'kie takes one photo', false)
       const { model, prompt, mode, resolution, characterOrientation } = site.video.kie
       const params: Record<string, unknown> = {
         prompt,
-        input_urls: [input.imageUrl],
+        input_urls: [input.imageUrls[0]],
         mode: resolution,
       }
       if (mode === 'motion') {
