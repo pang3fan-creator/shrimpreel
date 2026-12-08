@@ -161,7 +161,7 @@ async function processJob(req, url) {
   if (length > MAX_INPUT_BYTES) throw new HttpError(413, 'input_too_large')
   const label = (url.searchParams.get('label') || '').slice(0, 80)
   const title = (url.searchParams.get('title') || 'video.mp4').replace(/[^\w.-]/g, '_').slice(0, 80)
-  const generator = (url.searchParams.get('generator') || 'video-template').slice(0, 80)
+  const generator = (url.searchParams.get('generator') || 'ai-video').slice(0, 80)
   const model = (url.searchParams.get('model') || '').slice(0, 80)
 
   const dir = join(tmpdir(), `job-${randomUUID()}`)
