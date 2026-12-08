@@ -1,6 +1,6 @@
 # AGENTS.md
 
-给在本仓库改代码的 agent 和人看的约定。用法、部署和设计说明见 [README.zh-CN.md](README.zh-CN.md)，进度见 [ROADMAP.md](ROADMAP.md)。这里只写从代码里不容易看出来、违反了会出事的规则。
+给在本仓库改代码的 agent 和人看的约定。用法、部署和设计说明见 [README.zh-CN.md](README.zh-CN.md)。这里只写从代码里不容易看出来、违反了会出事的规则。
 
 ## 改动前
 
@@ -47,4 +47,4 @@
 - 改了支付商代码（`src/server/payments/`）或下单、回跳、查单流程时，有 test 凭据就跑 `SANDBOX_PROVIDER=dodo|waffo npm run test:sandbox`（见 `docs/payments.md`）。它会自己起 dev server，所以端口不能被占用。
 - 新增、改名或删除 e2e 用例时同步 [tests/e2e/CATALOG.md](tests/e2e/CATALOG.md)（按风险归类，写断言要点），`tests/unit/catalog.test.ts` 会核对。改动让某个风险失去覆盖时，写进它的“未覆盖”表。
 - 临时文件和测试工件放 `.tmp/<task-slug>/`（已在 `.gitignore`）。
-- 用户可见行为的改动同步 README 两份（`README.md`、`README.zh-CN.md`）和 ROADMAP。
+- 用户可见行为的改动同步 README 两份（`README.md`、`README.zh-CN.md`）。

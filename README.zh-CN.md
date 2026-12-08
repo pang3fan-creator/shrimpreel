@@ -2,26 +2,12 @@
 
 [English](README.md) | 简体中文
 
-作者：[浅水虾](https://x.com/qianshuixia2026)，一只朝着深海出发的浅水虾。
-
 开源的“一张照片 → 跟拍某个爆款视频模板”AI 视频 SaaS 模板。每追一个新热词就建一个站：从本模板建仓库，改配置、文案和素材即可上线。全部跑在 Cloudflare 上：Workers + D1 + R2 + KV + Queues + Rate Limiting + Cron。
-
-https://github.com/user-attachments/assets/895aab94-d0c9-474e-8d90-61a6c551e536
-
-72 秒功能介绍，无声（[英文版](README.md)；MP4 文件在 [docs/media](docs/media)）。画面来自本地运行，示例站 Neon Shuffle AI 和视频素材都是占位演示。
-
-## 用 ShrimpReel 做的站
-
-<a href="https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel"><img src="docs/media/showcase-christmas-dance-ai.jpg" width="600" alt="Christmas Dance AI：一张照片生成精灵舞或圣诞派对舞视频"></a>
-
-[Christmas Dance AI](https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel)：上传两张照片跳 [Deck the Halls 情侣或厨房双人舞](https://christmasdanceai.com/zh/christmas-couple-dance-ai)，或上传一张照片变身小精灵在圣诞老人工坊里跳舞、穿自己的衣服跳圣诞派对舞。四种带配乐混流的风格（两款 720p 单人舞、两款 480p 双人舞）、20 篇中英双语指南（含[同名站点区分说明](https://christmasdanceai.com/zh/christmas-dance-ai-vs-ai-christmas-dance)）、Google 登录、$4.99 起的积分包和订阅，都来自本模板。
-
-> 状态：本地全流程可用（单元测试 + Playwright e2e），上面的站点已在生产环境运行。模板本身不部署。哪些已用真实服务验证、哪些还没有，见 [ROADMAP.md](ROADMAP.md)。
 
 - 前端/SSR：TanStack Start（React 19）+ Tailwind 4，`/` 英文、`/zh` 中文
 - API：Hono（`/api/*`、`/media/*`、`/sitemap.xml`、`/robots.txt`、`/llms.txt`、IndexNow key 文件），入口 `src/server.ts`
 - 支付：Waffo Pancake（默认）、Dodo Payments，均为 MoR；也可用 Stripe（你自己是商户，销售税自己处理）；`mock` 仅用于本地和 e2e
-- 视频：fal.ai queue API（默认），可选 [yir.ai](https://yir.ai/?ref=qianshuixia) 网关或 [NanoAPI](https://nanoapi.ai)；`mock` 仅用于本地和 e2e。见下文“视频服务商”
+- 视频：fal.ai queue API（默认），可选 [yir.ai](https://yir.ai/) 网关或 [NanoAPI](https://nanoapi.ai)；`mock` 仅用于本地和 e2e。见下文“视频服务商”
 - 已具备：
   - 用户与积分：Google 登录（含 One Tap）、积分包、月付和年付订阅、积分流水、个人中心（视频/账单/设置/兑换码/邀请链接/注销/导出我的数据）；账单显示实付与退款，订单和积分流水可分页加载，每笔订单有可打印的详情页（税务发票由支付商出具）
   - 订单与生成：订单与部分/全额退款回收、生成任务队列（含死信队列）与失败退积分
@@ -38,7 +24,7 @@ https://github.com/user-attachments/assets/895aab94-d0c9-474e-8d90-61a6c551e536
   - 运维与安全：后台免部署切换维护模式、暂停收款、新订单的收款渠道、全站公告和每日生成上限；健康检查告警邮件、付款即时通知（Telegram、飞书、Discord 等）、D1 每日备份到 R2、前端错误上报到 Workers 日志、CSP（Report-Only，每次请求一个 nonce）与 Permissions-Policy
   - 内容与 SEO：one-page 首页（How it works / What is 区块，可选的痛点和“自己拍 vs 用本站”对比区块）、可扩展的文章集合（`/guides` 列表页、相关文章）、法律页、联系表单；SSR 输出完整的 canonical、hreflang、JSON-LD 和 sitemap；文案按语言拆包；`npm run seo:check` 检查全站
 
-更新日志见 [CHANGELOG.md](CHANGELOG.md)。功能建议与后续规划见 [docs/SAAS_VIDEO_FEATURES.md](docs/SAAS_VIDEO_FEATURES.md) 和 [ROADMAP.md](ROADMAP.md)。SEO 规则、关键词规划和审计结果见 [docs/SEO_AUDIT.md](docs/SEO_AUDIT.md)。全部环境变量和 `site.ts` 上线字段见 [docs/env.md](docs/env.md)，新增支付商的步骤与 webhook 返回码约定见 [docs/payments.md](docs/payments.md)，订阅的开关、套餐和支付商配置见 [docs/subscriptions.md](docs/subscriptions.md)，改代码前的约定（积分、支付入账、双语文案、迁移、e2e）见 [AGENTS.md](AGENTS.md)。
+SEO 规则、关键词规划和审计结果见 [docs/SEO_AUDIT.md](docs/SEO_AUDIT.md)，全部环境变量和 `site.ts` 上线字段见 [docs/env.md](docs/env.md)，新增支付商的步骤与 webhook 返回码约定见 [docs/payments.md](docs/payments.md)，订阅的开关、套餐和支付商配置见 [docs/subscriptions.md](docs/subscriptions.md)，改代码前的约定（积分、支付入账、双语文案、迁移、e2e）见 [AGENTS.md](AGENTS.md)。
 
 ## 本地开发
 
@@ -67,7 +53,7 @@ npm run dev -- --host 127.0.0.1      # http://127.0.0.1:3000
 
 1. **建站点仓库**：
    ```bash
-   git clone https://github.com/qianshuixia/shrimpreel.git moonhop && cd moonhop
+   git clone <模板仓库地址> moonhop && cd moonhop
    git remote rename origin upstream
    git remote add origin git@github.com:<owner>/moonhop.git
    ```
@@ -172,34 +158,6 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
   - 报告和失败时的 trace 在 `.tmp/smoke-prod/`。
 - 自定义域名可用后，在站点的 `wrangler.jsonc` 里设 `"workers_dev": false` 和 `"preview_urls": false`。否则正式 Worker 还会在 `*.workers.dev` 上响应，绕过你在域名上配置的 WAF 和限流规则；每个版本还有一个公开的 [Version URL](https://developers.cloudflare.com/workers/configuration/previews/)，用同一套 D1、R2 运行该版本的代码。模板默认开着 `workers_dev`，是为了新站在绑定域名前也能访问。
 
-### 模板预发（workers.dev）
-
-没有域名时，用 [wrangler.staging.jsonc](wrangler.staging.jsonc) 把模板本身部署到 `https://video-template-staging.<子域名>.workers.dev`，用来验证真实绑定、Google 登录、支付商 test 模式和视频服务商回调。
-
-- `APP_ENV=staging`：和 production 一样禁用 mock 与开发登录，Cookie 加 Secure；但 `robots.txt` 禁止抓取。canonical 仍指向 `site.domain`。
-- 资源名都带 `-staging`，与正式站隔离。`tests/unit/staging.test.ts` 会检查它和 `wrangler.jsonc` 的绑定、vars 键是否一致。new-site 会删除这个文件。
-- 不发交易邮件（`EMAIL_FROM` 为空），默认不做图片审核（`MODERATION_PROVIDER=none`）。
-
-```bash
-npx wrangler d1 create video-template-staging                # database_id 写进 wrangler.staging.jsonc
-npx wrangler r2 bucket create video-template-staging-media
-npx wrangler kv namespace create video-template-staging-kv   # id 写进 wrangler.staging.jsonc
-npx wrangler queues create video-template-staging-jobs
-npx wrangler queues create video-template-staging-jobs-dlq
-npx wrangler r2 bucket lifecycle add video-template-staging-media expire-uploads uploads/ --expire-days 8
-npx wrangler r2 bucket lifecycle add video-template-staging-media expire-outputs outputs/ --expire-days 31
-npx wrangler d1 migrations apply DB --remote -c wrangler.staging.jsonc
-npx wrangler r2 object put video-template-staging-media/templates/<file>.mp4 --file seed/templates/<file>.mp4 --content-type video/mp4 --remote
-npx wrangler r2 object put video-template-staging-media/templates/<file>.m4a --file seed/templates/<file>.m4a --content-type audio/mp4 --remote   # 背景音乐（如有）
-npm run doctor -- -c wrangler.staging.jsonc                 # 部署前体检
-npx vite build --mode staging && npx wrangler deploy         # deploy 读取构建产物里的 staging 配置
-node scripts/sync-secrets.mjs -c wrangler.staging.jsonc --file .dev.vars.staging --apply   # 或逐个 wrangler secret put <NAME> -c wrangler.staging.jsonc
-SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPECT=staging npm run test:smoke   # 部署后巡检
-```
-
-- 除 `deploy` 外，staging 的 wrangler 命令都要带 `-c wrangler.staging.jsonc`：不带时，`deploy` 这类命令会跟随最近一次构建产物里的配置。`npm run deploy` 会先按 `wrangler.jsonc` 重新构建。
-- 下表的回调地址把 `<domain>` 换成 workers.dev 地址。Waffo 和 Dodo 只用 test 店铺，Stripe 只用沙盒。
-
 ### 第三方回调地址
 
 | 服务 | 配置位置 | 地址 |
@@ -280,7 +238,7 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
   - fal 按帧计费，16 帧算 1 个视频秒，480p 为 $0.04/视频秒（[价格](https://fal.ai/models/fal-ai/wan/v2.2-14b/animate/replace)）。模板源视频是 24fps，所以成片每秒 6 美分，18 秒约 $1.08。换模型、分辨率或源视频帧率时更新 `costCentsPerVideoSecond` 和 `sourceFps`。
   - 出片后才被判失败的任务（超时、管理员判失败）照样记成本；没出片的失败任务不记。mock 记 0。
   - 后台概览显示近 30 天的服务商成本、消耗积分折算的收入和估算毛利；生成列表逐条显示成本和毛利。每积分实收 = USD 已支付订单的净实收 ÷ 未回收的积分。实际扣费以服务商账单为准。
-- **视频服务商**：`VIDEO_PROVIDER` 可选 `fal`（默认）、`yir`、`nanoapi` 或 `mock`。[yir.ai](https://yir.ai/?ref=qianshuixia) 是图片视频 API 网关，启用方法：`VIDEO_PROVIDER=yir`，secret 写 `YIR_API_KEY`，模型和提示词在 `site.video.yir` 里改（`src/server/video/yir.ts`）。
+- **视频服务商**：`VIDEO_PROVIDER` 可选 `fal`（默认）、`yir`、`nanoapi` 或 `mock`。[yir.ai](https://yir.ai/) 是图片视频 API 网关，启用方法：`VIDEO_PROVIDER=yir`，secret 写 `YIR_API_KEY`，模型和提示词在 `site.video.yir` 里改（`src/server/video/yir.ts`）。
   - yir 没有模板所用的角色替换模型（`wan/v2.2-14b/animate/replace`）。接入用的是 Kling 2.6 Motion Control（reference 模式：照片 + 模板源视频），模板只交付接入代码，没有用真实 key 实测（提交、状态查询和错误映射由单元测试覆盖），效果和单价要自己验证，`costCentsPerSecond: 7` 只是估算，上线前按 [yir 模型页](https://yir.ai/models) 的报价改。
   - 两步走（可选，按风格配 `site.styles[].scene = { frame, prompt }`，默认 `null`；图片模型等共用参数在 `site.video.yir.sceneImage`）：Motion Control 的成片背景取自用户照片。想保留源视频的场景，就先用图片模型（如 `google/nano-banana-2`）把照片里的人合成进源视频首帧，再拿合成图做动作参考。首帧图放在 `seed/templates/`，和源视频一样上传到 R2 的 `templates/`（`--content-type image/jpeg`）。背景音乐（`site.styles[].music`，`.m4a`）同样上传，`--content-type audio/mp4`。合成图会传进 yir Files API，第二步用固定的 `file_id` 引用，重新提交时请求体不变。每单多一张图的费用（`sceneImage.costCents`），用户照片也会经过图片模型的渠道。
   - 提交时用任务 id 作 `Idempotency-Key`：队列重投或 Worker 中断后重新提交，拿回的是同一个 yir 任务，不会重复计费。yir 按请求体识别同一请求，所以照片签名地址按任务创建时间生成，有效期 2 小时，重新提交时地址不变。
@@ -304,7 +262,6 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
   - 照片在浏览器里先检查、再上传（`src/lib/prepare-photo.ts`，生成器和手机传图页共用）：短边小于 `site.upload.minSide`（默认 300 px）或长边超过短边 `site.upload.maxRatio` 倍（默认 2.5）时直接提示换一张，不上传；大于 1.5 MB 的照片缩到长边 2048 px 的 JPEG 再传（按 EXIF 摆正，解不开的格式原样传）。上传接口读文件头再查一遍尺寸（422 `photo_too_small` / `photo_bad_ratio`），送审核前转 base64 分块进行——手机原图直接上传、逐字节转 base64 会让 Workers 免费计划以 exceededCpu 结束请求（503）。这两个默认值来自 Kling Motion Control 对参考图的官方限制（宽高都不小于 300px、长宽比 1:2.5 到 2.5:1），超出的照片到上游会失败
   - 支付结果页带 `order` 以外的参数（Dodo 回跳会附带买家邮箱）时，Worker 先 302 去掉再渲染，邮箱不会进入页面、统计、错误上报和浏览器历史；第一次请求的 URL 仍会出现在 Workers 日志里。
   - 举报表单不需要登录：回执只发给已登录、且填的是本人账号邮箱的举报人，防止表单被用来给任意地址发信；举报编号在提交后的页面上显示，处理结果仍发到填写的邮箱。
-  - 报告安全漏洞见 [SECURITY.md](SECURITY.md)。
 - **CSP**：页面响应默认由 `site.cspReportOnly` 控制为 `Content-Security-Policy-Report-Only`，策略在 `src/server/csp.ts`（含 `media-src 'self' blob:`）。
   - 每次请求生成 nonce（`src/server.ts` → `src/router.tsx` 的 `ssr.nonce`），框架输出的内联脚本都会带上它，`script-src` 不放开 `'unsafe-inline'`。自定义内联脚本放进 `__root.tsx` 的 `headScripts()`，不要直接写 `<script>`。
   - 已按官方文档放行 GA4、Cloudflare Web Analytics、Turnstile、Google 登录；接入新的第三方脚本、iframe 或接口时要在 `csp.ts` 里补来源。
@@ -316,7 +273,7 @@ SMOKE_BASE_URL=https://video-template-staging.<子域名>.workers.dev SMOKE_EXPE
 - **AI 标识**：生成器和个人中心的播放器左上角有 “AI-generated” 角标，下方提示分享时保留标识。下载文件名为 `<brand>-ai-video-<视频 ID>.mp4`，举报人凭文件名即可定位。分享页同样显示角标和 AI 生成声明，链接预览图左上角也带 AI 标识。
   - 机器可读标记（站点开关 `site.aiMetadata.enabled`，**默认关闭**）：开启后，成片标记完成前，队列在 MP4 末尾追加一段 XMP（顶层 `uuid` box，带 etag 条件流式写回 R2），写入 IPTC `DigitalSourceType = trainedAlgorithmicMedia`、品牌、模型、视频 ID、生成时间和验证地址（`src/lib/xmp.ts`、`src/server/xmp.ts`）。已经带 XMP 或结构无法安全解析的文件保持原样。`exiftool -XMP:all <文件>` 能看到这些字段。关闭时成片保持原样，`/verify`、`GET /api/verify/:id`、页脚入口、sitemap 条目和服务条款里关于 XMP 的句子都不出现（页面和接口返回 404）。面向欧盟用户的站点建议开启（欧盟 AI Act 第 50(2) 条）；加州 SB 942 只约束月访问量超过 100 万的服务商。
   - 验证页（开关开启时才有）：`/verify`（页脚有入口）在浏览器本地读取文件、不上传，显示是否带有标记；填了视频 ID 或带 `?id=` 时再查 `GET /api/verify/:id`（按 IP 限流），只返回品牌、生成时间和模型，不存在、已删除或已下架的视频返回 `found: false`。
-  - 还没有：烧录的可见水印、不可见水印和签名的 C2PA（需要 Containers，见 [FEATURES P0-1](docs/SAAS_VIDEO_FEATURES.md)）。重新编码和大多数社交平台会去掉元数据，所以角标、文件名和验证页仍然要保留。
+  - 还没有：烧录的可见水印、不可见水印和签名的 C2PA（需要 Containers）。重新编码和大多数社交平台会去掉元数据，所以角标、文件名和验证页仍然要保留。
 - **成片输出审核**：`OUTPUT_MODERATION=frames` 时，用 Cloudflare Media Transformations 绑定从每条成片抽 3 帧（1 秒、中点、80% 处），逐帧交给 `MODERATION_PROVIDER`。不通过就删除成片、任务以 `output_moderation_rejected` 失败并退积分；审核服务不可用时交给队列重试。默认关闭，因为本地 dev 里这个绑定只有 remote 模式；开启方法和费用见 [docs/env.md](docs/env.md)。100 MB 及以上的成片抽不了帧。
 - **同意记录**：创建生成任务时请求必须带 `consent: true`，否则在扣积分前返回 400 `consent_required`；勾选时间和当时语言下展示的同意文案原文写进 generations（`consent_at`、`consent_text`），用作肖像纠纷的证据。
 - **数据保留**：由 `site.retention` 控制，默认原图 7 天、成片 30 天，隐私政策文案自动读取这两个天数。
@@ -420,7 +377,7 @@ SANDBOX_PROVIDER=dodo E2E_PORT=3200 npm run test:sandbox   # 支付商 test 模�
 
 按风险分级的 e2e 验收目录和未覆盖项见 [tests/e2e/CATALOG.md](tests/e2e/CATALOG.md)。新增或改名用例时要同步更新，`npm test` 会核对两边是否一致。sandbox e2e 的前提、webhook 模式和测试卡见 [docs/payments.md](docs/payments.md) 的“sandbox e2e”。
 
-e2e 覆盖（81 个用例）：
+e2e 覆盖：
 - 购买与生成：完整主路径（含中文站路径和 AI 角标）、余额不足时在生成器里直接买够用的最便宜的包（暂停收款时禁用）、支付失败、未登录回到结果页（邮箱在渲染前被 302 去掉）、余额不足、生成失败退款；3 路轮询并发处理同一任务时只落库一次、成片不被误删，后台显示成本与毛利。
 - 合规：
   - 保留期：进行中任务的原图不清理；到期原图不能再用；成片过期返回 410，个人中心显示已过期；重复清理是幂等的。
@@ -457,7 +414,7 @@ src/content/            中英文文案
 src/routes/             页面（{-$locale} 为可选语言前缀，admin/ 为后台）
 src/server/             API：auth、credits、orders、payments/、video/、jobs（队列、死信与 Cron）、alerts（健康检查告警）、admin、seo、retention、takedown、moderation、turnstile、email（发件箱）、notifications（业务事件 → 邮件）、settings（运营设置）、probes（测试连接）、csp（内容安全策略）、client-error（前端错误上报）
 migrations/             D1 迁移
-containers/postprocess/ 成片后处理容器：烧录水印、C2PA 签名、封面和预览（实验阶段，Worker 尚未接入，见 ROADMAP）
+containers/postprocess/ 成片后处理容器：烧录水印、C2PA 签名、封面和预览（实验阶段，Worker 尚未接入）
 seed/templates/         生成用的模板源视频
 .claude/skills/         Claude Code skill：new-hot-site（上新词）、sync-upstream（合并模板更新）、launch-audit（上线体检）
 scripts/                new-site（上新词）、doctor（部署前体检）、sync-plan（模板同步计划）、sync-secrets（密钥同步）、seo-check、indexnow、waffo-setup、dodo-setup、stripe-setup、webhook-proxy、seed-local、占位素材生成

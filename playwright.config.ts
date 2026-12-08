@@ -13,7 +13,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   // 共用一个本地 Worker + D1，串行跑结果更稳定；每个用例用独立邮箱，不互相污染
   workers: 1,
-  // CI 偶发 page.goto net::ERR_ABORTED（根因未明，见 ROADMAP），重试一次并保留 trace
+  // CI 偶发 page.goto net::ERR_ABORTED（根因未明），重试一次并保留 trace
   retries: process.env.CI ? 1 : 0,
   reporter: [
     ['list'],

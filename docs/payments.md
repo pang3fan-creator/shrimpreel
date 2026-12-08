@@ -172,4 +172,4 @@ SANDBOX_PROVIDER=stripe E2E_PORT=3200 npm run test:sandbox
    - e2e 的支付与退款场景用的是 mock 支付商，与具体支付商无关，不用重复写。
    - sandbox e2e：照 `tests/sandbox/dodo.spec.ts` 写 `foo.spec.ts`（成功卡入账一次、拒付不入账），在 `playwright.sandbox.config.ts` 的 `SANDBOX_PROVIDER` 白名单里加上 `foo`，并登记到 `tests/e2e/CATALOG.md`。
 9. 订阅（可选）：在 `normalizeFooEvent` 里给订阅扣款填 `subscription`、把订阅状态事件映射成 `kind: 'subscription'`，实现 `cancelSubscription` 和 `portalUrl`（能由商户撤销取消的再实现 `resumeSubscription`），setup 脚本里为 `sellingPlans`（开关打开时的 `site.plans`）建订阅商品，并补上映射的单元测试。
-10. 文档：在 README 两份的“第三方回调地址”表里加上回调地址和实测行为，在 ROADMAP 里记录哪些已经用 test 模式验证过。
+10. 文档：在 README 两份的“第三方回调地址”表里加上回调地址和实测行为。

@@ -2,26 +2,12 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Built by [浅水虾 (qianshuixia)](https://x.com/qianshuixia2026).
-
 An open-source template for "one photo → an AI video that follows a viral template" SaaS sites. Every trending keyword gets its own site: create a repo from this template, change the config, copy and media, and ship. Everything runs on Cloudflare: Workers + D1 + R2 + KV + Queues + Rate Limiting + Cron Triggers.
-
-https://github.com/user-attachments/assets/ce92074a-2a09-4a3e-b750-4b888d12abf8
-
-A 72-second tour, no sound ([Chinese version](README.zh-CN.md); MP4 files in [docs/media](docs/media)). Screens are from a local run; the demo site "Neon Shuffle AI" and its clips are placeholders.
-
-## Built with ShrimpReel
-
-<a href="https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel"><img src="docs/media/showcase-christmas-dance-ai.jpg" width="600" alt="Christmas Dance AI: one photo turned into an elf dance or a Christmas party dance video"></a>
-
-[Christmas Dance AI](https://christmasdanceai.com/?utm_source=github&utm_medium=referral&utm_campaign=shrimpreel): upload two photos for the [Deck the Halls couple or kitchen duo dance](https://christmasdanceai.com/christmas-couple-dance-ai), or one photo to dance as an elf in Santa's workshop or at a Christmas party in your own outfit. Four styles with soundtrack muxing (two 720p solo, two 480p duo), 20 bilingual guides (including a [look-alike site comparison](https://christmasdanceai.com/christmas-dance-ai-vs-ai-christmas-dance)), Google sign-in, credit packs from $4.99 and subscriptions, all from this template.
-
-> Status: the full flow works locally (unit tests + Playwright e2e), and the site above runs it in production. The template itself is not deployed; [ROADMAP.md](ROADMAP.md) lists what has and hasn't been verified against real services. Code comments, ROADMAP and `docs/` are currently in Chinese.
 
 - Frontend/SSR: TanStack Start (React 19) + Tailwind 4. English at `/`, Chinese at `/zh`.
 - API: Hono (`/api/*`, `/media/*`, `/sitemap.xml`, `/robots.txt`, `/llms.txt`, IndexNow key file); entry point `src/server.ts`.
 - Payments: Waffo Pancake (default) or Dodo Payments, both Merchants of Record, or Stripe (you are the merchant and handle sales tax yourself). `mock` is for local dev and e2e only.
-- Video: fal.ai queue API (default) or the optional [yir.ai](https://yir.ai/?ref=qianshuixia) router or [NanoAPI](https://nanoapi.ai); `mock` for local dev and e2e. See "Video providers" below.
+- Video: fal.ai queue API (default) or the optional [yir.ai](https://yir.ai/) router or [NanoAPI](https://nanoapi.ai); `mock` for local dev and e2e. See "Video providers" below.
 - Included:
   - Users and credits: Google sign-in (including One Tap), credit packs, monthly and yearly subscriptions and a credit ledger, dashboard (videos, billing, settings, redeem codes, invite link, account deletion, data export); billing shows amounts paid and refunded, orders and the ledger load page by page, and every order has a printable detail page (tax invoices come from the payment provider).
   - Orders and generation: partial and full refunds that claw back credits, a generation queue with a dead-letter queue, credits returned automatically on failure.
@@ -38,7 +24,7 @@ A 72-second tour, no sound ([Chinese version](README.zh-CN.md); MP4 files in [do
   - Ops and security: maintenance mode, a checkout pause, the payment provider for new orders, a site-wide announcement and a daily generation cap switched from the admin without a deploy; health-check alert emails, instant payment notifications (Telegram, Feishu, Discord and more), daily D1 backups to R2, browser error reporting to Workers Logs, CSP (Report-Only, per-request nonce) and Permissions-Policy.
   - Content and SEO: one-page home (How it works / What is, plus optional problem, "doing it yourself vs. this site" and spec-sheet blocks), an extensible article collection (`/guides` hub, related articles), legal pages, contact form; SSR canonical, hreflang, JSON-LD and sitemap; copy is code-split per locale; `npm run seo:check` lints the whole site.
 
-Release notes: [CHANGELOG.md](CHANGELOG.md). Feature notes and plans: [docs/SAAS_VIDEO_FEATURES.md](docs/SAAS_VIDEO_FEATURES.md) and [ROADMAP.md](ROADMAP.md). SEO rules, keyword planning and audit results: [docs/SEO_AUDIT.md](docs/SEO_AUDIT.md). All environment variables and the launch-related `site.ts` fields: [docs/env.md](docs/env.md). Adding a payment provider and the webhook response-code contract: [docs/payments.md](docs/payments.md). The subscription switch, plans and provider setup: [docs/subscriptions.md](docs/subscriptions.md). Conventions to follow before changing code (credits, payment fulfillment, bilingual copy, migrations, e2e): [AGENTS.md](AGENTS.md). The docs/ files and AGENTS.md are in Chinese.
+SEO rules, keyword planning and audit results: [docs/SEO_AUDIT.md](docs/SEO_AUDIT.md). All environment variables and the launch-related `site.ts` fields: [docs/env.md](docs/env.md). Adding a payment provider and the webhook response-code contract: [docs/payments.md](docs/payments.md). The subscription switch, plans and provider setup: [docs/subscriptions.md](docs/subscriptions.md). Conventions to follow before changing code (credits, payment fulfillment, bilingual copy, migrations, e2e): [AGENTS.md](AGENTS.md). The docs/ files and AGENTS.md are in Chinese.
 
 ## Local development
 
@@ -67,7 +53,7 @@ With Claude Code, once the site repo exists (step 1) you can just say "new hot s
 
 1. **Create the site repo**
    ```bash
-   git clone https://github.com/qianshuixia/shrimpreel.git moonhop && cd moonhop
+   git clone <模板仓库地址> moonhop && cd moonhop
    git remote rename origin upstream
    git remote add origin git@github.com:<owner>/moonhop.git
    ```
@@ -173,34 +159,6 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
   - The report, plus traces for failures, goes to `.tmp/smoke-prod/`.
 - Once the custom domain works, set `"workers_dev": false` and `"preview_urls": false` in the site's `wrangler.jsonc`. Otherwise the production Worker also answers on `*.workers.dev`, outside any WAF or rate-limiting rules on your domain, and each version gets a public [Version URL](https://developers.cloudflare.com/workers/configuration/previews/) that runs that version's code with the same D1 and R2. The template ships with `workers_dev` on so a new site is reachable before its domain is attached.
 
-### Template staging (workers.dev)
-
-Without a domain, [wrangler.staging.jsonc](wrangler.staging.jsonc) deploys the template itself to `https://video-template-staging.<subdomain>.workers.dev` to check real bindings, Google sign-in, payment providers in test mode and video provider callbacks.
-
-- `APP_ENV=staging`: like production, mocks and dev login are disabled and cookies are Secure, but `robots.txt` blocks crawling. Canonical URLs still point at `site.domain`.
-- All resource names end in `-staging`, separate from the production site. `tests/unit/staging.test.ts` checks that its bindings and var keys match `wrangler.jsonc`. new-site deletes this file.
-- No transactional email (`EMAIL_FROM` is empty) and no image moderation by default (`MODERATION_PROVIDER=none`).
-
-```bash
-npx wrangler d1 create video-template-staging                # put the database_id in wrangler.staging.jsonc
-npx wrangler r2 bucket create video-template-staging-media
-npx wrangler kv namespace create video-template-staging-kv   # put the id in wrangler.staging.jsonc
-npx wrangler queues create video-template-staging-jobs
-npx wrangler queues create video-template-staging-jobs-dlq
-npx wrangler r2 bucket lifecycle add video-template-staging-media expire-uploads uploads/ --expire-days 8
-npx wrangler r2 bucket lifecycle add video-template-staging-media expire-outputs outputs/ --expire-days 31
-npx wrangler d1 migrations apply DB --remote -c wrangler.staging.jsonc
-npx wrangler r2 object put video-template-staging-media/templates/<file>.mp4 --file seed/templates/<file>.mp4 --content-type video/mp4 --remote
-npx wrangler r2 object put video-template-staging-media/templates/<file>.m4a --file seed/templates/<file>.m4a --content-type audio/mp4 --remote   # background music, if any
-npm run doctor -- -c wrangler.staging.jsonc                 # pre-deploy check
-npx vite build --mode staging && npx wrangler deploy         # deploy reads the staging config from the build output
-node scripts/sync-secrets.mjs -c wrangler.staging.jsonc --file .dev.vars.staging --apply   # or wrangler secret put <NAME> -c wrangler.staging.jsonc one by one
-SMOKE_BASE_URL=https://video-template-staging.<subdomain>.workers.dev SMOKE_EXPECT=staging npm run test:smoke   # post-deploy smoke
-```
-
-- Except for `deploy`, pass `-c wrangler.staging.jsonc` to every staging wrangler command: without it, commands such as `deploy` follow the config of the most recent build. `npm run deploy` rebuilds with `wrangler.jsonc` first.
-- For the callback URLs below, replace `<domain>` with the workers.dev host. Use only test stores with Waffo and Dodo, and a Stripe sandbox.
-
 ### Third-party callback URLs
 
 | Service | Where | URL |
@@ -274,7 +232,7 @@ SMOKE_BASE_URL=https://video-template-staging.<subdomain>.workers.dev SMOKE_EXPE
   - fal bills per frame: 16 frames count as one video second, $0.04 per video second at 480p ([pricing](https://fal.ai/models/fal-ai/wan/v2.2-14b/animate/replace)). The template source videos are 24fps, so a video costs 6¢ per second, about $1.08 for 18 seconds. Update `costCentsPerVideoSecond` and `sourceFps` when changing the model, resolution or source frame rate.
   - Jobs failed after a video was produced (timeout, failed by an admin) still record the cost; failures without a video don't. mock records 0.
   - The admin overview shows the last 30 days of provider cost, revenue from credits consumed and estimated gross margin; the generations list shows cost and margin per job. Revenue per credit = net revenue of paid USD orders ÷ credits not clawed back. The provider's invoice is the source of truth.
-- **Video providers**: `VIDEO_PROVIDER` picks `fal` (default), `yir`, `nanoapi` or `mock`. [yir.ai](https://yir.ai/?ref=qianshuixia) is an image and video API router. To use it, set `VIDEO_PROVIDER=yir` and the `YIR_API_KEY` secret, and adjust the model and prompt in `site.video.yir` (`src/server/video/yir.ts`).
+- **Video providers**: `VIDEO_PROVIDER` picks `fal` (default), `yir`, `nanoapi` or `mock`. [yir.ai](https://yir.ai/) is an image and video API router. To use it, set `VIDEO_PROVIDER=yir` and the `YIR_API_KEY` secret, and adjust the model and prompt in `site.video.yir` (`src/server/video/yir.ts`).
   - yir has no character-replacement model like the one the template uses (`wan/v2.2-14b/animate/replace`). The integration uses Kling 2.6 Motion Control (reference mode: the photo plus the template's source video). The template ships the integration code only and it hasn't been tested with a real key (submit, status and error mapping are covered by unit tests), so verify output quality and price yourself; `costCentsPerSecond: 7` is an estimate, so update it from the [yir model page](https://yir.ai/models) before launch.
   - Two-step mode (optional, per style: `site.styles[].scene = { frame, prompt }`, `null` by default; shared image-model settings in `site.video.yir.sceneImage`): Motion Control takes the background from the user's photo. To keep the source video's scene, an image model (such as `google/nano-banana-2`) first puts the person from the photo into the source video's first frame, and the composite becomes the motion reference. Put the frame in `seed/templates/` and upload it to `templates/` in R2 like the source videos (`--content-type image/jpeg`). Background music files (`site.styles[].music`, `.m4a`) are uploaded the same way with `--content-type audio/mp4`. The composite is uploaded to the yir Files API and the second step references it by a fixed `file_id`, so a resubmit sends the same body. Each order pays for one extra image (`sceneImage.costCents`), and the user's photo also goes through the image model's channels.
   - Jobs are submitted with the generation id as `Idempotency-Key`, so a resubmit after a queue redelivery or an interrupted Worker gets the same yir job back and isn't billed twice. yir matches requests by body, so the signed photo URL is derived from the job's creation time (valid for 2 hours) and stays the same on resubmit.
@@ -282,7 +240,6 @@ SMOKE_BASE_URL=https://video-template-staging.<subdomain>.workers.dev SMOKE_EXPE
   - yir can route a job to third-party channels as well as official ones, and users' photos are sent to them. `site.video.yir.routingOnly` defaults to `null`: the API key's Routing Profile picks the channel and a failed attempt can fall back to another. With channel IDs (such as `['official']`) only those channels are used, and the job fails if they all fail. Either way, list the channels that actually handle photos in your privacy policy.
   - A missing or revoked key, an empty yir balance or an exhausted key limit fails the job with a refund and fires the "Video provider account" alert (see "Monitoring and alerts") right away, without waiting for the failure rate to build up.
   - Upstream attempts that were billed are charged even if the job fails, and the wallet balance can go negative. yir keeps results for only 7 days; the template copies each video to R2 as soon as it's ready.
-  - Disclosure: the yir links in this README are the author's referral link; per yir's terms the author earns a share of yir's margin on a referred account's spending for its first 6 months. To sign up without it, use [yir.ai](https://yir.ai). Links to fal carry no referral.
   - [NanoAPI](https://nanoapi.ai) (`VIDEO_PROVIDER=nanoapi`, secret `NANOAPI_API_KEY`, settings in `site.video.nanoapi`, code in `src/server/video/nanoapi.ts`) runs the `genjutsu-1.0` model on the photo plus the template's source video. `mode: 'motion_control'` makes the person in the photo perform the source video's moves; `'replace_object'` swaps an object in the source video for the one in the photo, and `prompt` must say which. Billing seconds are the source video's length (rounded, at least 4 s for motion control; rounded up for replace), times the per-second price of the resolution (480p $0.117, 720p $0.273, 1080p $0.78); see the [pricing](https://nanoapi.ai/docs/genjutsu). Tested with a real key on 2026-10-25 at 480p (6 s source video, 4 to 7 minutes per clip): `motion_control` keeps the source video's scene and moves and the face from the photo, but also the clothes from the photo; `replace_object` keeps the source video's outfit and scene, but the face drifts toward the original dancer. To put the user in a costume, dress the photo first with an image model, then run `motion_control`; the template doesn't do that step for NanoAPI. `replace_object` billed a 6.04 s video as 7 s, so cut source videos to whole seconds.
   - NanoAPI downloads the photo and the source video itself, with a browser User-Agent, and reads the video with Range requests. A source it can't read fails the task with `internal_error` (refunded), not `invalid_media`; in testing that happened with a server without Range support and with a signed URL that had no file extension. The template's `/media/*` routes support Range and end in `.mp4`. Don't put a bot challenge (Bot Fight Mode, Under Attack mode, a WAF challenge) in front of `/media/*`. For local tests, Pinggy's free tunnel shows browsers an interstitial page, so use another tunnel.
   - NanoAPI has no idempotency key, so on retries (`attempts > 0`, e.g. after a queue redelivery or interrupted Worker) the provider first lists the last 3 hours of tasks and reuses the one whose photo URL and source video URL match (the signed photo URL is derived from the job's creation time, so it stays the same across retries of one job and differs for every other); the first submit creates directly. When a retry list check fails, the submit fails (and is retried when the error is retryable) instead of creating blindly.
@@ -298,7 +255,6 @@ SMOKE_BASE_URL=https://video-template-staging.<subdomain>.workers.dev SMOKE_EXPE
   - Photos are checked in the browser before upload (`src/lib/prepare-photo.ts`, shared by the generator and the phone upload page): a short side under `site.upload.minSide` (300 px by default) or a long side more than `site.upload.maxRatio` times the short one (2.5 by default) shows a "pick another photo" error and nothing is uploaded; photos over 1.5 MB are shrunk to a 2048 px JPEG first (EXIF orientation applied, undecodable formats sent as they are). The upload API re-checks the size from the file header (422 `photo_too_small` / `photo_bad_ratio`) and base64-encodes for moderation in chunks: uploading phone originals with a byte-by-byte base64 made Workers Free end the request with exceededCpu (503). Both defaults come from Kling Motion Control's documented limits for reference images (at least 300 px on each side, aspect ratio between 1:2.5 and 2.5:1); photos outside them fail upstream
   - When the payment result page has parameters other than `order` (Dodo's return URL adds the buyer's email), the Worker 302s to a clean URL before rendering, so the email never reaches the page, analytics, error reports or browser history. The first request's URL still appears in Workers Logs.
   - The takedown form doesn't require sign-in, so a receipt is only sent to signed-in reporters who enter their own account email; otherwise the form could be used to email arbitrary addresses. The report ID is shown after submitting, and the outcome is still emailed to the address given.
-  - To report a vulnerability, see [SECURITY.md](SECURITY.md).
 - **Sharing videos**: on the dashboard, users can share one of their own videos, which creates a public link `/v/<random id>` (16 characters, not enumerable; `/zh/v/…` works too). On by default; set `site.share.enabled` to `false` to hide the button and the page. Face-swap or real-person sites should consider turning it off.
   - The share page only has the video, the AI badge and disclosure, a "Make your own" button and a report link. It shows nothing about the creator, and neither the HTML nor the API exposes the video id. Both the response header and the meta tag say `noindex`, and share pages aren't in the sitemap.
   - Link previews: when sharing, the browser grabs a frame from the video, draws a 1200×630 JPEG with an AI label in the top-left corner and uploads it as the `og:image`; the video URL goes into `og:video`. The poster goes through the same image moderation as uploads (422 `share_rejected` if it fails). If capturing fails (the browser can't decode the video, or it times out), the video is shared without a poster and the site's default OG image is used.
@@ -316,7 +272,7 @@ SMOKE_BASE_URL=https://video-template-staging.<subdomain>.workers.dev SMOKE_EXPE
 - **AI label**: the generator and dashboard players show an "AI-generated" badge, with a note to keep the label when sharing. Downloads are named `<brand>-ai-video-<video id>.mp4`, so a reporter can identify a video by its file name. Share pages show the same badge and an AI disclosure, and link preview images carry an AI label in the top-left corner.
   - Machine-readable label (site switch `site.aiMetadata.enabled`, **off by default**): when on, before a video is marked ready, the queue appends an XMP packet to the MP4 (a top-level `uuid` box, streamed back to R2 with an etag check) with IPTC `DigitalSourceType = trainedAlgorithmicMedia`, the brand, the model, the video id, the creation time and the verify URL (`src/lib/xmp.ts`, `src/server/xmp.ts`). Files that already carry XMP or can't be parsed safely are left as they are. `exiftool -XMP:all <file>` shows the fields. When off, videos are left untouched and `/verify`, `GET /api/verify/:id`, the footer link, the sitemap entry and the XMP sentence in the terms all disappear (the page and API return 404). Turn it on for sites with EU users (EU AI Act Art. 50(2)); California SB 942 only applies to providers with over 1 million monthly visitors.
   - Verify page (only when the switch is on): `/verify` (linked in the footer) reads a file in the browser, without uploading it, and shows whether it carries the label; with a video id or `?id=` it also asks `GET /api/verify/:id` (rate-limited per IP), which only returns the brand, creation time and model, and `found: false` for unknown, deleted or removed videos.
-  - Not yet: a burned-in visible watermark, an invisible watermark and a signed C2PA manifest (requires Containers; see [FEATURES P0-1](docs/SAAS_VIDEO_FEATURES.md)). Metadata is stripped by re-encoding and most social platforms, so the badge, file name and verify page still matter.
+  - Not yet: a burned-in visible watermark, an invisible watermark and a signed C2PA manifest (requires Containers). Metadata is stripped by re-encoding and most social platforms, so the badge, file name and verify page still matter.
 - **Output moderation**: `OUTPUT_MODERATION=frames` samples 3 frames of every finished video (1 s, the middle and 80%) through the Cloudflare Media Transformations binding and checks each with `MODERATION_PROVIDER`. A rejected video is deleted, the job fails with `output_moderation_rejected` and credits are refunded; if the moderation API is down the queue retries. Off by default because the binding only runs in remote mode during local dev; turning it on and the costs are described in [docs/env.md](docs/env.md). Videos of 100 MB or more can't be sampled.
 - **Consent record**: creating a video requires `consent: true` in the request (400 `consent_required` otherwise, before any credits are spent); the time and the exact consent text shown in that language are stored on the generation (`consent_at`, `consent_text`) as evidence for likeness disputes.
 - **Retention**: controlled by `site.retention`; photos are kept 7 days and videos 30 by default, and the privacy policy reads both numbers.
@@ -420,7 +376,7 @@ SANDBOX_PROVIDER=dodo E2E_PORT=3200 npm run test:sandbox   # real test-mode chec
 
 The risk-ranked e2e acceptance catalog and known gaps are in [tests/e2e/CATALOG.md](tests/e2e/CATALOG.md) (in Chinese). Update it when you add or rename a test; `npm test` checks that the two match. For sandbox e2e prerequisites, webhook mode and test cards, see "sandbox e2e" in [docs/payments.md](docs/payments.md) (in Chinese).
 
-e2e coverage (81 tests):
+e2e coverage:
 - Purchase and generation: the full main path (including the Chinese site and the AI badge), buying the cheapest covering pack straight from the generator when credits run short (disabled while checkout is paused), failed payment, returning to the result page signed out (the email is removed by a 302 before rendering), insufficient credits, refund on failed generation; three pollers handling the same job concurrently store it once without deleting the video, and the admin shows cost and margin.
 - Compliance:
   - Retention: photos used by in-progress jobs are kept; expired photos can't be reused; expired videos return 410 and show as expired in the dashboard; repeated cleanup is idempotent.
@@ -457,7 +413,7 @@ src/content/            English and Chinese copy (one chunk per locale)
 src/routes/             pages ({-$locale} is the optional locale prefix, admin/ is the admin)
 src/server/             API: auth, credits, orders, payments/, video/, jobs (queue, dead letters, Cron), alerts, admin, seo, retention, takedown, moderation, turnstile, email (outbox), notifications (events → email), settings (runtime settings), probes (connection tests), csp, client-error
 migrations/             D1 migrations
-containers/postprocess/ post-processing container: burned-in watermark, C2PA signing, cover and preview (experimental, not wired into the Worker yet; see ROADMAP)
+containers/postprocess/ post-processing container: burned-in watermark, C2PA signing, cover and preview (experimental, not wired into the Worker yet)
 seed/templates/         source videos for generation
 .claude/skills/         Claude Code skills: new-hot-site (launch a keyword site), sync-upstream (merge template updates), launch-audit (launch checks)
 scripts/                new-site, doctor (pre-deploy checks), sync-plan (template sync plan), sync-secrets (secret sync), seo-check, indexnow, waffo-setup, dodo-setup, stripe-setup, webhook-proxy, seed-local, placeholder media
