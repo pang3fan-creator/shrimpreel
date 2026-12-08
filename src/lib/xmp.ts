@@ -9,7 +9,7 @@ const XMP_UUID_BYTES = Uint8Array.from(XMP_UUID_HEX.match(/../g)!.map((hex) => p
 // IPTC 的“由训练出的算法生成的媒体”
 export const DIGITAL_SOURCE_TYPE = 'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia'
 // 本站自定义命名空间：生成 id 和验证页地址
-const AIVIDEO_NS = 'urn:shrimpreel:ai-video:1.0:'
+const AIVIDEO_NS = 'urn:ai-video:1.0:'
 const BOM = String.fromCharCode(0xfeff)
 
 // 生成 id（createId 的输出）；验证接口和浏览器解析出来的值都按它校验，避免把任意字符串带进查询

@@ -13,7 +13,7 @@ import { appendXmpToBytes, tagOutputWithXmp } from '#/server/xmp'
 
 const fields: XmpFields = {
   generationId: 'gen_AbC123-xyz_',
-  brand: 'ShrimpReel',
+  brand: 'Example Brand',
   model: 'fal-ai/wan/v2.2-14b/animate/replace',
   provider: 'fal',
   createdAt: '2026-11-01T10:00:00.000Z',

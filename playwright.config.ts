@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// 工件统一落在 .tmp/video-template-e2e/（HTML report、trace、截图、JSON 结果）
-const ARTIFACTS = '.tmp/video-template-e2e'
+// 工件统一落在 .tmp/e2e/（HTML report、trace、截图、JSON 结果）
+const ARTIFACTS = '.tmp/e2e'
 const PORT = process.env.E2E_PORT ?? '3000'
 const BASE_URL = `http://127.0.0.1:${PORT}`
 
