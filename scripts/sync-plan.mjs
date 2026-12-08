@@ -12,8 +12,8 @@ import ts from 'typescript'
 const SITE_FILES = ['src/config/site.ts', 'wrangler.jsonc', 'package.json']
 const SITE_DIRS = ['src/content/', 'public/', 'seed/']
 const SHARED_IN_SITE_DIRS = ['public/_headers']
-// new-site 在站点里删掉的模板自用文件
-const SITE_REMOVED = ['wrangler.staging.jsonc']
+// 站点里删掉的模板自用文件：预发配置，以及模板自己的文档和宣传素材。带 / 的按目录前缀匹配
+const SITE_REMOVED = ['wrangler.staging.jsonc', 'CHANGELOG.md', 'ROADMAP.md', 'SECURITY.md', 'docs/SAAS_VIDEO_FEATURES.md', 'docs/media/']
 
 export const LAYERS = {
   shared: '共用代码：取模板版本；站点改过的先停下确认',
@@ -23,7 +23,7 @@ export const LAYERS = {
 }
 
 export function layerOf(path) {
-  if (SITE_REMOVED.includes(path)) return 'removed'
+  if (SITE_REMOVED.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p))) return 'removed'
   if (path === 'package-lock.json') return 'lockfile'
   if (SHARED_IN_SITE_DIRS.includes(path)) return 'shared'
   if (SITE_FILES.includes(path) || SITE_DIRS.some((dir) => path.startsWith(dir))) return 'site'

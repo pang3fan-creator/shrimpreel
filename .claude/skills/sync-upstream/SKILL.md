@@ -47,7 +47,7 @@ git status --short
 | --- | --- |
 | 共用代码 | `git checkout --theirs -- <文件>`。站点改过的共用文件按第 1 步的结论处理 |
 | 站点层（`site.ts`、`src/content/*`、`public/*`、`seed/`、`wrangler.jsonc`、`package.json`） | 手工合并：保留站点的值（品牌、关键词、域名、价格、文案、资源名和 id、vars 的值），接受模板新增的键、字段、函数和类型。`package.json` 只保留站点的 `name`。站点换过的图片和视频冲突时保留站点的（`git checkout --ours`） |
-| 站点已删除（`wrangler.staging.jsonc`） | `git rm wrangler.staging.jsonc` |
+| 站点已删除（`wrangler.staging.jsonc`，以及模板自己的 `CHANGELOG.md`、`ROADMAP.md`、`SECURITY.md`、`docs/SAAS_VIDEO_FEATURES.md`、`docs/media/`） | `git rm <文件>`，别让模板版本回来 |
 | 依赖锁（`package-lock.json`） | `git checkout --theirs -- package-lock.json`，然后 `npm install`，再 `git add package-lock.json` |
 
 没有冲突、自动合并的站点层文件也要看：`git diff HEAD -- src/content src/config/site.ts`。模板新增或改动的文案按站点的关键词和语气改写，不要把模板的示例主题带进来；`zh.ts` 缺键时 typecheck 会报错。

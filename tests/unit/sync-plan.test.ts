@@ -4,7 +4,7 @@ import { buildPlan, layerOf } from '../../scripts/sync-plan.mjs'
 describe('sync-plan', () => {
   it('按 AGENTS.md 的站点差异文件分层，public/_headers 仍是共用代码', () => {
     const layers = Object.fromEntries(
-      ['src/config/site.ts', 'src/content/zh.ts', 'public/og.png', 'public/_headers', 'seed/templates/a-6s.mp4', 'wrangler.jsonc', 'package.json', 'package-lock.json', 'wrangler.staging.jsonc', 'src/server/orders.ts', 'src/styles.css', 'migrations/0009_x.sql'].map((p) => [p, layerOf(p)]),
+      ['src/config/site.ts', 'src/content/zh.ts', 'public/og.png', 'public/_headers', 'seed/templates/a-6s.mp4', 'wrangler.jsonc', 'package.json', 'package-lock.json', 'wrangler.staging.jsonc', 'CHANGELOG.md', 'docs/SAAS_VIDEO_FEATURES.md', 'docs/media/promo.mp4', 'docs/env.md', 'src/server/orders.ts', 'src/styles.css', 'migrations/0009_x.sql'].map((p) => [p, layerOf(p)]),
     )
     expect(layers).toEqual({
       'src/config/site.ts': 'site',
@@ -16,6 +16,10 @@ describe('sync-plan', () => {
       'package.json': 'site',
       'package-lock.json': 'lockfile',
       'wrangler.staging.jsonc': 'removed',
+      'CHANGELOG.md': 'removed',
+      'docs/SAAS_VIDEO_FEATURES.md': 'removed',
+      'docs/media/promo.mp4': 'removed',
+      'docs/env.md': 'shared',
       'src/server/orders.ts': 'shared',
       'src/styles.css': 'shared',
       'migrations/0009_x.sql': 'shared',
