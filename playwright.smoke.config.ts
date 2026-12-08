@@ -28,5 +28,5 @@ export default defineConfig({
     ignoreHTTPSErrors: ['127.0.0.1', 'localhost'].includes(new URL(BASE_URL).hostname),
   },
   // UA 带 bot 标识：页面加载时的访问归因（/api/t/visit）跳过爬虫，巡检不计入访问报表
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], userAgent: `${devices['Desktop Chrome'].userAgent} ShrimpReelSmoke/1.0 (bot)` } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], userAgent: `${devices['Desktop Chrome'].userAgent} SiteSmoke/1.0 (bot)` } }],
 })
