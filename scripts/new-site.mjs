@@ -9,7 +9,7 @@
 //       --name（Worker 与 D1/R2/Queue 前缀，默认 slug）--email（默认 support@<domain>）
 //       --platform（默认不变）--date（站点与文章的 publishedAt/updatedAt，默认今天）
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { site } from '../src/config/site.ts'
 
 const args = process.argv.slice(2)
@@ -158,6 +158,30 @@ const pkgFile = 'package.json'
 let pkg = readFileSync(pkgFile, 'utf8')
 pkg = replaceOnce(pkg, pkgFile, `name = ${name}`, /(\n  "name": )"[^"]*"/, `$1"${name}"`)
 
+// 文章封面文件名带旧 slug；跟着改成新 slug，避免清单里重新截帧后路径对不上（图片内容仍需重做）
+const oldTrendSlug = site.articles.find((a) => a.key === 'trend')?.slug
+const coverRenames = []
+if (oldTrendSlug && oldTrendSlug !== articles.trend) {
+  const from = `/guides/${oldTrendSlug}`
+  const to = `/guides/${articles.trend}`
+  if (siteSrc.includes(from)) {
+    siteSrc = siteSrc.split(from).join(to)
+    changes.push(`${siteFile}  文章封面 → ${to}.jpg`)
+    coverRenames.push([`public${from}.jpg`, `public${to}.jpg`])
+  }
+}
+
+// ---------- src/content/*.ts ----------
+// 文案里的 styles 以风格 id 为键，跟着 styles[0].id 一起改，否则 typecheck 报错
+const contentEdits = new Map()
+for (const file of ['src/content/en.ts', 'src/content/zh.ts']) {
+  const src = readFileSync(file, 'utf8')
+  const next = src.split(`'${oldTemplateId}':`).join(`'${templateId}':`)
+  if (next === src) throw new Error(`${file}: 没找到 styles 里以 '${oldTemplateId}' 为键的文案`)
+  if (oldTemplateId !== templateId) contentEdits.set(file, next)
+}
+if (contentEdits.size) changes.push(`src/content/*.ts  styles 的键 ${oldTemplateId} → ${templateId}`)
+
 // ---------- 输出 ----------
 console.log(`新站：${brand}（关键词 "${keyword}"）→ https://${domain}\n`)
 console.log(changes.length ? changes.map((c) => `  · ${c}`).join('\n') : '  （没有需要修改的字段）')
@@ -165,7 +189,11 @@ if (write) {
   writeFileSync(siteFile, siteSrc)
   writeFileSync(wranglerFile, wrangler)
   writeFileSync(pkgFile, pkg)
+  for (const [file, text] of contentEdits) writeFileSync(file, text)
   if (removeStaging) rmSync(stagingFile)
+  for (const [from, to] of coverRenames) {
+    if (existsSync(from)) renameSync(from, to)
+  }
   console.log('\n已写入。')
 } else {
   console.log('\n仅预览，加 --write 写入。')
