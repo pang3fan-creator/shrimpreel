@@ -56,7 +56,7 @@ git status --short
 
 ## 3. 补配置
 
-- 新增 vars：键已经随 `wrangler.jsonc` 合进来，值是模板的默认值。对照 `docs/env.md` 判断站点要不要改；上线才需要的值写进最终汇报。
+- 新增 vars：键已经随 `wrangler.jsonc` 合进来，值是模板的默认值。对照 `docs/archive/env.md` 判断站点要不要改；上线才需要的值写进最终汇报。
 - 新增密钥：本地按 `.dev.vars.example` 补进 `.dev.vars`（只写键名和占位值，不要打印已有的密钥）；线上的 `wrangler secret put` 写进最终汇报，由用户做。
 - 新 migration：本地 `npm run db:migrate:local`；线上的 `npm run db:migrate:remote` 写进最终汇报。
 

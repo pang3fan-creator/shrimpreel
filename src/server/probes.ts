@@ -136,7 +136,7 @@ async function probeStripePrices(
       signal: AbortSignal.timeout(15_000),
     })
     if (response.status === 401) return fail('STRIPE_SECRET_KEY 无效')
-    if (response.status === 403) return fail('STRIPE_SECRET_KEY 没有读取 Prices 的权限（受限 Key 需要的权限见 docs/payments.md）')
+    if (response.status === 403) return fail('STRIPE_SECRET_KEY 没有读取 Prices 的权限（受限 Key 需要的权限见 docs/archive/payments.md）')
     if (response.status === 404) {
       problems.push(`${pack.id}：Price ${priceId} 不存在（检查 Key 和 STRIPE_ENVIRONMENT 是否同一模式）`)
       continue

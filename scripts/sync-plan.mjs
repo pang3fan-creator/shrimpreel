@@ -110,7 +110,7 @@ function main(args) {
   const section = (title, items) => items.length && console.log(`\n${title}：\n${items.map((i) => `  ${i}`).join('\n')}`)
   section('站点改过的共用文件（合并前先确认，能回到模板修的回模板修）', plan.divergent)
   section('新 migration（部署前 npm run db:migrate:remote）', plan.migrations)
-  section('新增 vars（wrangler.jsonc，填站点的值，含义见 docs/env.md）', plan.newVars)
+  section('新增 vars（wrangler.jsonc，填站点的值，含义见 docs/archive/env.md）', plan.newVars)
   section('新增密钥（.dev.vars.example，线上用 wrangler secret put）', plan.newSecrets)
   console.log(`\n合并提交信息末尾加一行：Template-sync: ${plan.target}`)
 }

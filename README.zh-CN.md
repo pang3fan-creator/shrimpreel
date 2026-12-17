@@ -24,7 +24,7 @@
   - 运维与安全：后台免部署切换维护模式、暂停收款、新订单的收款渠道、全站公告和每日生成上限；健康检查告警邮件、付款即时通知（Telegram、飞书、Discord 等）、D1 每日备份到 R2、前端错误上报到 Workers 日志、CSP（Report-Only，每次请求一个 nonce）与 Permissions-Policy
   - 内容与 SEO：one-page 首页（How it works / What is 区块，可选的痛点和“自己拍 vs 用本站”对比区块）、可扩展的文章集合（`/guides` 列表页、相关文章）、法律页、联系表单；SSR 输出完整的 canonical、hreflang、JSON-LD 和 sitemap；文案按语言拆包；`npm run seo:check` 检查全站
 
-SEO 规则、关键词规划和审计结果见 [docs/SEO_AUDIT.md](docs/SEO_AUDIT.md)，全部环境变量和 `site.ts` 上线字段见 [docs/env.md](docs/env.md)，新增支付商的步骤与 webhook 返回码约定见 [docs/payments.md](docs/payments.md)，订阅的开关、套餐和支付商配置见 [docs/subscriptions.md](docs/subscriptions.md)，改代码前的约定（积分、支付入账、双语文案、迁移、e2e）见 [AGENTS.md](AGENTS.md)。
+全部环境变量和 `site.ts` 上线字段见 [docs/archive/env.md](docs/archive/env.md)，新增支付商的步骤与 webhook 返回码约定见 [docs/archive/payments.md](docs/archive/payments.md)，订阅的开关、套餐和支付商配置见 [docs/archive/subscriptions.md](docs/archive/subscriptions.md)，改代码前的约定（积分、支付入账、双语文案、迁移、e2e）见 [AGENTS.md](AGENTS.md)。
 
 ## 本地开发
 
@@ -175,7 +175,7 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
   - 每笔支付只能退款一次（可部分），且须在支付后 14 天内。后台会提前拦截，错误码为 `waffo_refund_exists` / `refund_window_expired`。
   - webhook 丢失时用“仅记账”补登，必须填 `REF_` 退款单号（填 `TKT_` 会被拒绝，否则迟到的 webhook 会再扣一次）。
   - webhook 由 Upstash QStash 投递，失败重试只发往创建时填的 URL，所以必须用固定域名。
-- **本地联调真实 webhook**：`node scripts/webhook-proxy.mjs --port 3100` 只转发 `POST /api/webhooks/{waffo,dodo,stripe}`，把隧道指向它，不要直接暴露 dev server。用 sandbox e2e 自动跑一遍收银台和 webhook 的做法见 [docs/payments.md](docs/payments.md)。实测 Pinggy 可用（`ssh -p 443 -R0:127.0.0.1:3100 qr@a.pinggy.io`，免费版 60 分钟），localhost.run 经常断线。
+- **本地联调真实 webhook**：`node scripts/webhook-proxy.mjs --port 3100` 只转发 `POST /api/webhooks/{waffo,dodo,stripe}`，把隧道指向它，不要直接暴露 dev server。用 sandbox e2e 自动跑一遍收银台和 webhook 的做法见 [docs/archive/payments.md](docs/archive/payments.md)。实测 Pinggy 可用（`ssh -p 443 -R0:127.0.0.1:3100 qr@a.pinggy.io`，免费版 60 分钟），localhost.run 经常断线。
 - **Dodo**：`DODO_ENVIRONMENT` 为 `test` 或 `live`。webhook 按 Standard Webhooks 规范验签，`DODO_WEBHOOK_SECRET` 填控制台给的 `whsec_...`。
   - API 密钥按资源授权：`dodo-setup.mjs` 需要 Products 写入，加 `--webhook` 还要 Webhooks 写入；运行时需要 Checkout sessions 和 Refunds 写入，主动对账还要 Checkout sessions 和 Payments 读取；卖订阅还要 Subscriptions 写入（取消续费、撤销）、Customers 写入（客户门户）和 Subscriptions 读取。
   - 商户只能在支付后 30 天内退款，可分多次部分退款，但同一时间只能有一笔在处理（[文档](https://docs.dodopayments.com/features/transactions/refunds)）。超过 30 天时后台返回 `refund_window_expired`。
@@ -186,7 +186,7 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
   - 收银台显示的商户名取自 Dodo 注册信息。上 live 前在后台改成品牌名。
 - **Stripe**：`STRIPE_ENVIRONMENT` 为 `test` 或 `live`，要和 Key 前缀（`sk_test_` / `sk_live_`）及 webhook 的 `livemode` 一致。`STRIPE_PRODUCTS` 把积分包和套餐映射到 Price ID。webhook 用 `STRIPE_WEBHOOK_SECRET`（`whsec_...`）验签，checkout session 和账单入账前按固定 API 版本重新取一次。
   - Stripe 不是 MoR：销售税和发票由你负责。退款没有固定期限，可多次部分退款；退款从 Stripe 余额扣，余额不足时挂起为 pending。
-  - 订阅按 `invoice.paid` 入账。客户门户要先在 Settings → Billing → Customer portal 保存一次配置才能打开。受限 Key（`rk_`）需要的权限见 [docs/payments.md](docs/payments.md) 的“Stripe”。
+  - 订阅按 `invoice.paid` 入账。客户门户要先在 Settings → Billing → Customer portal 保存一次配置才能打开。受限 Key（`rk_`）需要的权限见 [docs/archive/payments.md](docs/archive/payments.md) 的“Stripe”。
 - **fal、yir、NanoAPI**：webhook 只当作“该查一下了”的信号，结果总是用 `FAL_KEY`、`YIR_API_KEY` 或 `NANOAPI_API_KEY` 重新拉取。另外每 5 分钟的 Cron 会补查卡住的任务，超过 45 分钟判失败并退积分。
 
 ## 关键设计
@@ -215,14 +215,14 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
   - 每日生成上限按 UTC 自然日统计创建的任务数（失败退款的也算），超出返回 429 `daily_limit`，不扣积分；并发提交由同一个 D1 batch 里的断言行兜底。0 = 不限。建议和服务商控制台的消费上限一起用。
   - 邀请奖励设为 0 即暂停邀请（隐藏卡片，链接不再绑定）。暂停期间付款的首单记为拒绝（`paused`），恢复后不会用之后的订单补发。`site.referralRewardCredits` 为 0 时这一项锁定，因为隐私政策按 `site.ts` 生成。
   - “测试连接”逐项探测 R2、KV、发信（给你发一封测试邮件）、支付（Dodo、Stripe：逐个套餐核对商品或 Price 的价格与 `site.ts` 是否一致，售价更低时报失败，因为这样的付款会被判金额不符而不入账；Stripe 还核对一次性/周期价格和扣款周期；Waffo：用不存在的订单号查单，验证签名和鉴权）、视频服务商（鉴权和余额，低于 5 美元提示）和图片审核（鉴权）。探测只读或自行清理，不建收银台、不提交任务，说明文字里的密钥值会被替换掉。
-- **订阅**：默认开启，开关是 `site.subscriptionsEnabled`。模板默认月付 $14.90、年付 $149，每月都发 60 积分；开关设为 `false` 就只卖积分包，定价页、条款、退款政策和 FAQ 里的订阅文案一起隐藏，已有订阅照常续费和发积分。开关、改套餐、支付商配置和排查见使用手册 [docs/subscriptions.md](docs/subscriptions.md)。
+- **订阅**：默认开启，开关是 `site.subscriptionsEnabled`。模板默认月付 $14.90、年付 $149，每月都发 60 积分；开关设为 `false` 就只卖积分包，定价页、条款、退款政策和 FAQ 里的订阅文案一起隐藏，已有订阅照常续费和发积分。开关、改套餐、支付商配置和排查见使用手册 [docs/archive/subscriptions.md](docs/archive/subscriptions.md)。
   - 每次扣款都是一张订单。续费订单号由支付商的付款 ID 派生，重复投递只建一次；续费金额按订阅时锁定的价格核对，对不上的转人工处理。
   - 订阅积分是当月结束作废的批次（流水 reason 为 `subscription`），生成时先于长期积分扣除。年付首付只发第一个月，其余由每 5 分钟的 Cron 按月补发，重复执行不会重发。
   - 状态事件（扣款失败、到期取消、已终止等）按支付商给的发生时间防乱序，迟到的旧事件不会覆盖新状态。同一用户只能有一个有效订阅（409 `subscription_exists`），还会续费时不能注销账号（409 `subscription_active`）。
   - 账单页有订阅卡片：下次续费日、到期取消与撤销、扣款失败提示、支付商客户门户。Waffo 只能在客户门户里撤销取消，门户需要 `WAFFO_STORE_ID`。
-  - 退款只回收这张订单发过的订阅积分，之后不再补发年付积分；退款不会取消订阅。不支持换套餐、试用期和暂停。规则和 Dodo、Waffo 的差异见 [docs/payments.md](docs/payments.md) 的“订阅”。
+  - 退款只回收这张订单发过的订阅积分，之后不再补发年付积分；退款不会取消订阅。不支持换套餐、试用期和暂停。规则和 Dodo、Waffo 的差异见 [docs/archive/payments.md](docs/archive/payments.md) 的“订阅”。
   - test 模式实测（webhook 模式）：Waffo 月付首付、订阅激活、当月积分、客户门户、取消续费全部通过；Dodo 首付、激活、积分和门户地址通过，取消续费和撤销要等 API 密钥补上 Subscriptions 写入后再验证。续费和扣款失败 test 模式触发不了，由单元测试和 mock e2e 覆盖。Waffo 付款事件不带周期且周期只到日期，状态事件到达后会校正周期，当期积分的到期时间跟着对齐。
-- **争议与拒付**：Stripe 的 `charge.dispute.*` 和 Dodo 的 `dispute.*` 事件和付款一样经 `processPaymentEvent` 落库。争议开启时回收这张订单剩余的积分（幂等键 `dispute:<争议号>`）并邮件通知管理员；胜诉或争议撤销时补回；败诉时订单记为已退款，不二次回收。Stripe 欺诈预警（early fraud warning）由 `site.fraudWarningAutoRefund` 控制，**默认开启**：收到可处理预警时同步停掉账户上活跃订阅的期末续费（并尽力向支付商取消），经 Stripe 全额退掉剩余金额后立即在本地回收剩余积分；设为 `false` 时只通知管理员由人工审核后退款。后台订单显示争议状态。Waffo 没有争议 webhook，要手动记账。细节见 [docs/payments.md](docs/payments.md) 的“争议与拒付”。
+- **争议与拒付**：Stripe 的 `charge.dispute.*` 和 Dodo 的 `dispute.*` 事件和付款一样经 `processPaymentEvent` 落库。争议开启时回收这张订单剩余的积分（幂等键 `dispute:<争议号>`）并邮件通知管理员；胜诉或争议撤销时补回；败诉时订单记为已退款，不二次回收。Stripe 欺诈预警（early fraud warning）由 `site.fraudWarningAutoRefund` 控制，**默认开启**：收到可处理预警时同步停掉账户上活跃订阅的期末续费（并尽力向支付商取消），经 Stripe 全额退掉剩余金额后立即在本地回收剩余积分；设为 `false` 时只通知管理员由人工审核后退款。后台订单显示争议状态。Waffo 没有争议 webhook，要手动记账。细节见 [docs/archive/payments.md](docs/archive/payments.md) 的“争议与拒付”。
 - **支付事件**：`payment_events (provider, event_id)` 唯一。重放、并发重试、退款后迟到的 paid 都只生效一次。退款按 `MIN(余额, 包内积分)` 回收，流水记录实际扣除量。
   - paid 事件入账前和订单核对：商品要一致（Dodo 商品 ID、Stripe Price ID、Waffo `productMetadata.packageId`），同币种时含税实收不得低于标价；币种不同（Dodo Adaptive Currency）或用了折扣码时不核对金额。不一致的不入账，记为 `mismatch`；找不到订单的 paid 事件记为 `orphan`（`metadata.site` 标明是共用商户号的其他站点的事件直接忽略）。两者都返回 200，并触发“付款待核对”告警：核实后在后台补单，或到支付商后台退款（退款回调到达后订单结案为已退款，不动积分）。
   - 退款事件先于付款事件到达（付款回调还在重试）时记为失败并返回 5xx，等付款入账后由支付商重试。
@@ -274,7 +274,7 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
   - 机器可读标记（站点开关 `site.aiMetadata.enabled`，**默认关闭**）：开启后，成片标记完成前，队列在 MP4 末尾追加一段 XMP（顶层 `uuid` box，带 etag 条件流式写回 R2），写入 IPTC `DigitalSourceType = trainedAlgorithmicMedia`、品牌、模型、视频 ID、生成时间和验证地址（`src/lib/xmp.ts`、`src/server/xmp.ts`）。已经带 XMP 或结构无法安全解析的文件保持原样。`exiftool -XMP:all <文件>` 能看到这些字段。关闭时成片保持原样，`/verify`、`GET /api/verify/:id`、页脚入口、sitemap 条目和服务条款里关于 XMP 的句子都不出现（页面和接口返回 404）。面向欧盟用户的站点建议开启（欧盟 AI Act 第 50(2) 条）；加州 SB 942 只约束月访问量超过 100 万的服务商。
   - 验证页（开关开启时才有）：`/verify`（页脚有入口）在浏览器本地读取文件、不上传，显示是否带有标记；填了视频 ID 或带 `?id=` 时再查 `GET /api/verify/:id`（按 IP 限流），只返回品牌、生成时间和模型，不存在、已删除或已下架的视频返回 `found: false`。
   - 还没有：烧录的可见水印、不可见水印和签名的 C2PA（需要 Containers）。重新编码和大多数社交平台会去掉元数据，所以角标、文件名和验证页仍然要保留。
-- **成片输出审核**：`OUTPUT_MODERATION=frames` 时，用 Cloudflare Media Transformations 绑定从每条成片抽 3 帧（1 秒、中点、80% 处），逐帧交给 `MODERATION_PROVIDER`。不通过就删除成片、任务以 `output_moderation_rejected` 失败并退积分；审核服务不可用时交给队列重试。默认关闭，因为本地 dev 里这个绑定只有 remote 模式；开启方法和费用见 [docs/env.md](docs/env.md)。100 MB 及以上的成片抽不了帧。
+- **成片输出审核**：`OUTPUT_MODERATION=frames` 时，用 Cloudflare Media Transformations 绑定从每条成片抽 3 帧（1 秒、中点、80% 处），逐帧交给 `MODERATION_PROVIDER`。不通过就删除成片、任务以 `output_moderation_rejected` 失败并退积分；审核服务不可用时交给队列重试。默认关闭，因为本地 dev 里这个绑定只有 remote 模式；开启方法和费用见 [docs/archive/env.md](docs/archive/env.md)。100 MB 及以上的成片抽不了帧。
 - **同意记录**：创建生成任务时请求必须带 `consent: true`，否则在扣积分前返回 400 `consent_required`；勾选时间和当时语言下展示的同意文案原文写进 generations（`consent_at`、`consent_text`），用作肖像纠纷的证据。
 - **数据保留**：由 `site.retention` 控制，默认原图 7 天、成片 30 天，隐私政策文案自动读取这两个天数。
   - 每 5 分钟的 Cron 删除到期的 R2 对象，并在 D1 记 `expired_at`，每类每次最多处理 90 条。进行中任务用到的原图不删。
@@ -355,7 +355,7 @@ npx wrangler r2 object put <name>-media/templates/<file>.m4a --file seed/templat
 - **去重**：同一类告警每 6 小时（UTC 时间桶）最多发一次，`dedupe_key` 为 `admin_alert:<类型>:<桶>:<管理员邮箱>`。问题持续存在时，下一个时间桶再提醒。
 - **死信队列**：主队列消息重试 10 次（约 35 分钟）仍失败会进入 `<name>-jobs-dlq`。同一个 Worker 消费死信队列（`src/server.ts` 按队列名的 `-dlq` 后缀分流），把任务判为失败（`error_code = dead_letter`）并退积分，用户会收到生成失败邮件。新站点要同时创建两个队列（见“部署到 Cloudflare”），`new-site.mjs` 会一并改名。
 - **D1 备份失败**：不在上表的健康检查里；当天第 3 次导出仍失败时发一封 `backup_failed` 告警，见“合规与内容安全”的“数据库备份”。
-- **付款即时通知**：配置 secret `PAYMENT_NOTIFY_WEBHOOK_URL` 后，每笔订单首次入账（含续费和后台补单）往 Telegram、飞书 / Lark、Discord 或 Slack 群发一条消息：金额、套餐、积分、来源和订单号。地址格式见 [docs/env.md](docs/env.md)。发送失败只写日志，不影响入账；日志和报错里不出现 webhook 地址（里面带 token）。同一个地址也会收到上表的告警和 D1 备份失败（同一类告警每个时间桶一条，用 KV 去重）；飞书开了关键词校验时要加上“告警”。
+- **付款即时通知**：配置 secret `PAYMENT_NOTIFY_WEBHOOK_URL` 后，每笔订单首次入账（含续费和后台补单）往 Telegram、飞书 / Lark、Discord 或 Slack 群发一条消息：金额、套餐、积分、来源和订单号。地址格式见 [docs/archive/env.md](docs/archive/env.md)。发送失败只写日志，不影响入账；日志和报错里不出现 webhook 地址（里面带 token）。同一个地址也会收到上表的告警和 D1 备份失败（同一类告警每个时间桶一条，用 KV 去重）；飞书开了关键词校验时要加上“告警”。
 - 发信本身出问题（域名未验证、配额用完）时告警邮件也可能发不出去，此时以 Workers 日志里的 `[alert]` 为准。配了 `PAYMENT_NOTIFY_WEBHOOK_URL` 时聊天群就是第二通道；还要第三条通道时，可以用 Workers Logpush 把日志推到外部监控服务，按 `[alert]` 设置通知。
 - **前端错误**：浏览器里未捕获的异常、未处理的 Promise 拒绝和错误页渲染失败，由 `src/lib/error-report.ts` 用 `sendBeacon` 发到 `/api/client-error`，只写 Workers 日志：`[client-error] id=… kind=error|rejection|boundary page=… message=… stack=…`。
   - 错误页显示错误编号，用户反馈时在 Workers Logs 里搜 `id=<编号>` 即可找到堆栈。
@@ -375,7 +375,7 @@ SMOKE_BASE_URL=https://<domain> npm run test:smoke   # 线上只读巡检，见�
 SANDBOX_PROVIDER=dodo E2E_PORT=3200 npm run test:sandbox   # 支付商 test 模式真实收银台（dodo、waffo 或 stripe），需要 .dev.vars 里的 test 凭据，不进 CI
 ```
 
-按风险分级的 e2e 验收目录和未覆盖项见 [tests/e2e/CATALOG.md](tests/e2e/CATALOG.md)。新增或改名用例时要同步更新，`npm test` 会核对两边是否一致。sandbox e2e 的前提、webhook 模式和测试卡见 [docs/payments.md](docs/payments.md) 的“sandbox e2e”。
+按风险分级的 e2e 验收目录和未覆盖项见 [tests/e2e/CATALOG.md](tests/e2e/CATALOG.md)。新增或改名用例时要同步更新，`npm test` 会核对两边是否一致。sandbox e2e 的前提、webhook 模式和测试卡见 [docs/archive/payments.md](docs/archive/payments.md) 的“sandbox e2e”。
 
 e2e 覆盖：
 - 购买与生成：完整主路径（含中文站路径和 AI 角标）、余额不足时在生成器里直接买够用的最便宜的包（暂停收款时禁用）、支付失败、未登录回到结果页（邮箱在渲染前被 302 去掉）、余额不足、生成失败退款；3 路轮询并发处理同一任务时只落库一次、成片不被误删，后台显示成本与毛利。

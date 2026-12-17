@@ -17,12 +17,12 @@
   - 生成失败退积分用 `generationRefundStatements`（按扣费明细原路退回，幂等键 `generation_refund:<id>`），到期作废用 `expireStatements`。不要绕过这些函数直接改 `users.credits` 或 `credit_grants`：余额是批次剩余之和的缓存，三者要始终一致（`tests/unit/credits.test.ts` 核对）。
 - 支付商的事件只能经 `src/server/orders.ts` 的 `processPaymentEvent` 落库：webhook、主动查单（`src/server/reconcile.ts`）和 mock 支付都走它。
   - 唯一绕过它的是后台补单（`src/server/admin.ts` 的 `/orders/:id/mark-paid`），用的是同一个 `order:<id>` 幂等键，所以之后迟到的 webhook 不会重复加积分。新增入账路径也必须用这个键。
-- 新增支付商按 [docs/payments.md](docs/payments.md) 的清单做，webhook 的返回码语义也在那里。
+- 新增支付商按 [docs/archive/payments.md](docs/archive/payments.md) 的清单做，webhook 的返回码语义也在那里。
 - 浏览器传来的只能是订单号，不能是付款状态或金额。
 
 ## 环境与开关
 
-- 新增环境变量时同时改：`wrangler.jsonc` 和 `wrangler.staging.jsonc` 的 `vars`（两边键要一致，`tests/unit/staging.test.ts` 会检查）、`.dev.vars.example`（密钥；`scripts/sync-secrets.mjs` 拒绝未登记的键，`scripts/sync-plan.mjs` 靠它发现模板新增的密钥）、`npm run cf:types` 重新生成 `worker-configuration.d.ts`（可选密钥写进 `src/env.d.ts`）、`src/server/config-health.ts` 的上线检查规则、[docs/env.md](docs/env.md)；本地开发要和生产取不同值的，加进 `vite.config.ts` 的 `LOCAL_DEV_VARS`。
+- 新增环境变量时同时改：`wrangler.jsonc` 和 `wrangler.staging.jsonc` 的 `vars`（两边键要一致，`tests/unit/staging.test.ts` 会检查）、`.dev.vars.example`（密钥；`scripts/sync-secrets.mjs` 拒绝未登记的键，`scripts/sync-plan.mjs` 靠它发现模板新增的密钥）、`npm run cf:types` 重新生成 `worker-configuration.d.ts`（可选密钥写进 `src/env.d.ts`）、`src/server/config-health.ts` 的上线检查规则、[docs/archive/env.md](docs/archive/env.md)；本地开发要和生产取不同值的，加进 `vite.config.ts` 的 `LOCAL_DEV_VARS`。
 - `isProduction(env)`（`APP_ENV` 为 `production` 或 `staging`）下必须拒绝 `mock` 服务商、开发登录和 `/api/dev/*`。新增的开发或 mock 端点第一行调用 `isLocalDevRequest`，并在 `tests/smoke/production.spec.ts` 的 404 列表里登记。
 - `src/server/config-health.ts` 不能有 import：`scripts/doctor.mjs` 用 Node 直接加载它。
 - 密钥只能检查有没有、够不够强，不能出现在日志、接口响应或报错里。
@@ -44,7 +44,7 @@
 - 完整的 `npm run test:e2e`（需要先 `npm run seed:local`，串行约 10 分钟）在一批改动收尾、提交或合并到站点之前跑一次；动到积分、支付、权限、`src/server.ts` 或 `src/server/app.ts` 这类全站入口时也跑完整的。推送到 `main` 和 PR 时 CI 会跑完整 e2e。
 - 同一时间只跑一套 e2e：Playwright 每次运行会清空 `.tmp/e2e/`，并发运行会互删 trace。端口被占用时用 `E2E_PORT=<port>` 换端口。
 - e2e 运行期间不要改 `src/`：dev server 热更新会让正在跑的用例假失败。
-- 改了支付商代码（`src/server/payments/`）或下单、回跳、查单流程时，有 test 凭据就跑 `SANDBOX_PROVIDER=dodo|waffo npm run test:sandbox`（见 `docs/payments.md`）。它会自己起 dev server，所以端口不能被占用。
+- 改了支付商代码（`src/server/payments/`）或下单、回跳、查单流程时，有 test 凭据就跑 `SANDBOX_PROVIDER=dodo|waffo npm run test:sandbox`（见 `docs/archive/payments.md`）。它会自己起 dev server，所以端口不能被占用。
 - 新增、改名或删除 e2e 用例时同步 [tests/e2e/CATALOG.md](tests/e2e/CATALOG.md)（按风险归类，写断言要点），`tests/unit/catalog.test.ts` 会核对。改动让某个风险失去覆盖时，写进它的“未覆盖”表。
 - 临时文件和测试工件放 `.tmp/<task-slug>/`（已在 `.gitignore`）。
 - 用户可见行为的改动同步 README 两份（`README.md`、`README.zh-CN.md`）。

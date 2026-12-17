@@ -325,7 +325,7 @@ e2e 跑在本地 dev server 上，支付、视频、审核服务商都是 mock�
 
 ## 支付商 sandbox（tests/sandbox）
 
-`SANDBOX_PROVIDER=dodo|waffo|stripe npm run test:sandbox` 用 `.dev.vars` 里的 test 凭据走真实收银台和测试卡，默认不进 CI（用法见 `docs/payments.md` 的“sandbox e2e”）。没有公网隧道时靠结果页的主动查单入账；设 `SANDBOX_WEBHOOK=1` 时还会等 webhook 到达，并跑依赖 webhook 的退款和订阅用例。
+`SANDBOX_PROVIDER=dodo|waffo|stripe npm run test:sandbox` 用 `.dev.vars` 里的 test 凭据走真实收银台和测试卡，默认不进 CI（用法见 `docs/archive/payments.md` 的“sandbox e2e”）。没有公网隧道时靠结果页的主动查单入账；设 `SANDBOX_WEBHOOK=1` 时还会等 webhook 到达，并跑依赖 webhook 的退款和订阅用例。
 
 - `dodo.spec.ts` › `测试卡付款：跳回结果页显示到账，积分只入账一次，再次查单不重复入账`
 - `dodo.spec.ts` › `拒付卡：不加积分，查单不会把失败的付款当成到账；有 webhook 时订单转 failed`
