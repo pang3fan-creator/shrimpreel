@@ -26,7 +26,7 @@
 | `DODO_PRODUCTS` | 同上 | 用 Dodo 时 | `scripts/dodo-setup.mjs` 可以生成 |
 | `STRIPE_ENVIRONMENT` | `test`、`live` | 用 Stripe 时 | webhook 里的 `livemode` 和它不一致时拒收；上线检查核对 `STRIPE_SECRET_KEY` 的前缀（`sk_test_` / `sk_live_`） |
 | `STRIPE_PRODUCTS` | JSON，值是 Price ID，如 `{"starter":"price_xxx"}` | 用 Stripe 时 | 积分包用一次性价格，订阅套餐用 recurring 价格。`scripts/stripe-setup.mjs` 可以生成 |
-| `VIDEO_PROVIDER` | `fal`、`yir`、`nanoapi`、`mock` | 是 | 模型和单价在 `site.video` 里配置，yir 的配置在 `site.video.yir`，NanoAPI 的在 `site.video.nanoapi` |
+| `VIDEO_PROVIDER` | `fal`、`yir`、`nanoapi`、`kie`、`mock` | 是 | 模型和单价在 `site.video` 里配置，yir 的配置在 `site.video.yir`，NanoAPI 的在 `site.video.nanoapi`，kie 的在 `site.video.kie`（`mode` 决定是动作控制还是参考图生成） |
 | `MODERATION_PROVIDER` | `openai`、`none`、`mock` | 是 | 上传图片的审核方式。`none` 不审核，检查时给出警告 |
 | `OUTPUT_MODERATION` | `frames`、`off`、`mock` | 否（缺省按 `off`） | 成片输出审核：成片存进 R2 后、标记 `succeeded` 前，用 Cloudflare Media Transformations 抽 3 帧（1 秒、中点、80% 处，不足 3 秒只取中点；长边缩到 768）逐帧交给 `MODERATION_PROVIDER`，任一帧不通过就删掉成片、判失败并退积分（`error_code = output_moderation_rejected`）；审核服务不可用时抛错交给队列重试。`off` 不审核，`MODERATION_PROVIDER` 不是 `none` 时检查给出警告；`MODERATION_PROVIDER=none` 时 `frames` 也不审核（日志警告）。`mock` 只在非 production 可用，按生成请求的 `mockOutcome: 'output_reject'` 判拒（本地 dev 和 e2e 用）。**`frames` 需要绑定**：在 `wrangler.jsonc`（预发还有 `wrangler.staging.jsonc`）加 `"media": { "binding": "MEDIA_TRANSFORM" }`（绑定名不能用 `MEDIA`，已被 R2 占用）。模板默认不声明：Media 绑定在本地 dev 只有 remote 模式，每次启动都会连 Cloudflare（要登录、可能计费），没有凭据的 CI 起不来。`frames` 但没绑定时检查报错。输入限制：成片小于 100 MB、不超过 10 分钟，见 [官方文档](https://developers.cloudflare.com/stream/transform-videos/bindings/) |
 | `GOOGLE_CLIENT_ID` | OAuth Client ID | 是 | 站点只有 Google 登录，留空就没人能登录 |
@@ -47,6 +47,7 @@
 | `FAL_KEY` | `VIDEO_PROVIDER=fal` | |
 | `YIR_API_KEY` | `VIDEO_PROVIDER=yir` | 可选 secret，类型声明在 `src/env.d.ts`。建议在 yir Console 给这个 Key 设月度额度，见 README 的“视频服务商” |
 | `NANOAPI_API_KEY` | `VIDEO_PROVIDER=nanoapi` | 可选 secret，类型声明在 `src/env.d.ts`。NanoAPI 没有月度额度，余额用完提交会返回 402，见 README 的“视频服务商” |
+| `KIE_API_KEY` | `VIDEO_PROVIDER=kie` | 可选 secret，类型声明在 `src/env.d.ts`。kie.ai 是聚合网关，一个 key 可以切 `site.video.kie.model` 里的模型；额度用完提交会失败并退回积分 |
 | `OPENAI_API_KEY` | `MODERATION_PROVIDER=openai` | 可选 secret，类型声明在 `src/env.d.ts` |
 | `TURNSTILE_SECRET_KEY` | 配了 `TURNSTILE_SITE_KEY` | 同上 |
 | `PAYMENT_NOTIFY_WEBHOOK_URL` | 可选 | 每笔订单首次入账（含后台补单）时往聊天群发一条付款消息：金额、套餐、积分、来源和订单号。按域名识别：Telegram 填 `https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`；飞书 / Lark 填自定义机器人地址（不要开“签名校验”，可以用关键词“新付款”）；Discord 填频道 webhook；其他地址（如 Slack Incoming Webhook）发 `{"text": ...}`。发送失败只记日志，不影响入账。也会收到运维告警（健康检查、备份失败、视频服务商余额低于 10 美元；同一类告警每 6 小时最多一条），飞书关键词建议同时加“告警”。地址里带 token，所以放 secret。可选 secret，类型声明在 `src/env.d.ts` |

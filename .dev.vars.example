@@ -16,6 +16,8 @@ FAL_KEY=
 YIR_API_KEY=
 # NanoAPI 视频服务（VIDEO_PROVIDER=nanoapi 时必填）
 NANOAPI_API_KEY=
+# kie.ai 聚合网关（VIDEO_PROVIDER=kie 时必填）：一个 key 调 Kling 动作控制、Seedance 等模型
+KIE_API_KEY=
 # 图片审核（MODERATION_PROVIDER=openai 时必填）
 OPENAI_API_KEY=
 # Turnstile（vars.TURNSTILE_SITE_KEY 非空时必填）
