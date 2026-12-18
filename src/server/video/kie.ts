@@ -64,6 +64,7 @@ export function createKieProvider(env: Env): VideoProvider {
         method: 'POST',
         headers: headers(),
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(25_000),
       })
       const envelope = await read<KieTask>('submit', response)
       const taskId = envelope.data?.taskId
@@ -74,6 +75,7 @@ export function createKieProvider(env: Env): VideoProvider {
     async status(requestId): Promise<VideoStatus> {
       const response = await fetch(`${API}/jobs/recordInfo?taskId=${encodeURIComponent(requestId)}`, {
         headers: headers(),
+        signal: AbortSignal.timeout(25_000),
       })
       const task = (await read<KieTask>('status', response)).data
       const state = task?.state ?? ''
